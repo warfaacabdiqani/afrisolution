@@ -100,6 +100,8 @@ Route::middleware(['auth:sanctum', 'email.verified'])->prefix('v1')->group(funct
         Route::get('options', [\App\Http\Controllers\PharmacyQueueController::class, 'options']);
         Route::get('stats', [\App\Http\Controllers\PharmacyQueueController::class, 'stats']);
         Route::get('patients', [\App\Http\Controllers\PharmacyQueueController::class, 'patients']);
+        Route::get('pos/catalog', [\App\Http\Controllers\PharmacyQueueController::class, 'posCatalog']);
+        Route::post('pos/checkout', [\App\Http\Controllers\PharmacySaleController::class, 'posCheckout']);
         Route::get('queue', [\App\Http\Controllers\PharmacyQueueController::class, 'index']);
         Route::get('queue/{prescription}', [\App\Http\Controllers\PharmacyQueueController::class, 'show'])->whereNumber('prescription');
         Route::post('queue/{prescription}/dispense', [\App\Http\Controllers\PharmacyQueueController::class, 'dispense'])->whereNumber('prescription');

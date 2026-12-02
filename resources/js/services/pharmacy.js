@@ -36,4 +36,7 @@ export const pharmacyService = {
     completeSale: id => api.post(`${root}/sales/${id}/complete`, {}, config()),
     cancelSale: id => api.post(`${root}/sales/${id}/cancel`, {}, config()),
     invoiceSale: id => api.post(`${root}/sales/${id}/invoice`, {}, config()),
+
+    posCatalog: params => api.get(`${root}/pos/catalog`, config(params)),
+    posCheckout: data => api.post(`${root}/pos/checkout`, data, config()),
 };

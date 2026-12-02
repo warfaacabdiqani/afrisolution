@@ -3,8 +3,9 @@
 namespace App\Services;
 
 use App\Models\{BillingInvoice, Medication, PharmacyDispenseAllocation, PharmacySale, PharmacySaleItem, Prescription, Tenant};
-use App\Services\Billing\BillingMoney;
+use App\Services\Billing\{BillingLock, BillingMoney};
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class PharmacySaleService
@@ -24,6 +25,8 @@ class PharmacySaleService
         if (!empty($filters['search'])) {
             $like = '%'.trim($filters['search']).'%';
             $query->where(fn ($q) => $q->where('sale_number', 'like', $like)
+                ->orWhere('customer_name', 'like', $like)
+                ->orWhere('customer_phone', 'like', $like)
                 ->orWhereHas('patient', fn ($p) => $p->where('first_name', 'like', $like)
                     ->orWhere('last_name', 'like', $like)
                     ->orWhere('patient_number', 'like', $like)));
@@ -79,13 +82,25 @@ class PharmacySaleService
             $access->activeBranch($context, $branchId);
 
             $prescription = null;
+            $customerType = $data['customer_type'] ?? (!empty($data['patient_id']) || !empty($data['prescription_id']) ? 'patient' : 'walk_in');
+            $customerName = null;
+            $customerPhone = $data['customer_phone'] ?? null;
+
             if (!empty($data['prescription_id'])) {
                 $prescription = Prescription::with('items.medication')
                     ->where('branch_id', $branchId)
                     ->findOrFail((int) $data['prescription_id']);
                 $patientId = (int) $prescription->patient_id;
+                $customerType = 'patient';
+                $customerName = $prescription->patient?->full_name;
+            } elseif ($customerType === 'walk_in') {
+                $patientId = null;
+                $name = trim((string) ($data['customer_name'] ?? ''));
+                $customerName = $name !== '' ? $name : 'Walk-in Customer';
             } else {
-                $patientId = $access->activePatient((int) $data['patient_id'])->id;
+                $patient = $access->activePatient((int) $data['patient_id']);
+                $patientId = $patient->id;
+                $customerName = $patient->full_name;
             }
 
             $billing = app(ClinicSettingsService::class)->section($tenant->id, 'billing');
@@ -109,6 +124,11 @@ class PharmacySaleService
                     if (!$medication && $prescriptionItem->medication_id) {
                         $medication = Medication::find($prescriptionItem->medication_id);
                     }
+                }
+                if ($customerType === 'walk_in' && $medication && $medication->is_controlled) {
+                    throw ValidationException::withMessages([
+                        'items' => "{$medication->name} is a controlled medication and requires a registered patient and prescription.",
+                    ]);
                 }
 
                 $qty = round((float) $row['quantity'], 2);
@@ -142,6 +162,9 @@ class PharmacySaleService
             $sale = PharmacySale::create([
                 'branch_id' => $branchId,
                 'patient_id' => $patientId,
+                'customer_type' => $customerType,
+                'customer_name' => $customerName,
+                'customer_phone' => $customerPhone,
                 'prescription_id' => $prescription?->id,
                 'sale_number' => 'PHM-'.str_pad((string) $tenant->pharmacy_sale_sequence, 6, '0', STR_PAD_LEFT),
                 'sale_date' => $data['sale_date'] ?? $context['today'],
@@ -239,5 +262,32 @@ class PharmacySaleService
 
             return $this->find($context, $sale->id);
         }, 3);
+    }
+
+    public function posCheckout(array $pharmacyContext, array $billingContext, array $data): array
+    {
+        return DB::transaction(function () use ($pharmacyContext, $billingContext, $data) {
+            app(BillingLock::class)->acquire((int) $pharmacyContext['clinic']->id);
+
+            $sale = $this->create($pharmacyContext, $data + ['complete' => true]);
+            $billing = app(BillingService::class);
+            $invoice = $billing->createFromSource($billingContext, 'pharmacy_sale', $sale->id);
+
+            $payNow = $data['pay_now'] ?? true;
+            if ($payNow && BillingMoney::cents($invoice->total) > 0) {
+                $amount = $data['amount'] ?? $invoice->total;
+                $invoice = $billing->payment($billingContext, $invoice->id, [
+                    'amount' => number_format((float) $amount, 2, '.', ''),
+                    'method' => $data['method'] ?? 'cash',
+                    'reference' => $data['reference'] ?? null,
+                    'idempotency_key' => $data['idempotency_key'] ?? ('pos-'.$sale->id.'-'.Str::uuid()),
+                ]);
+            }
+
+            return [
+                'sale' => $this->find($pharmacyContext, $sale->id),
+                'invoice' => $invoice,
+            ];
+        }, 5);
     }
 }

@@ -268,4 +268,87 @@ class PharmacyModuleTest extends TestCase
         // Stale branch header returns 409
         $this->withHeader('X-Branch-Context', '999999')->getJson('/api/v1/pharmacy/queue')->assertStatus(409);
     }
+
+    public function test_walk_in_pos_checkout_controlled_drug_guard_and_receipts(): void
+    {
+        $f = $this->fixture('walkin-pos', 'clinic');
+
+        $otc = $this->postJson('/api/v1/pharmacy/medications', [
+            'name' => 'Paracetamol 500mg',
+            'sku' => 'PCM-500',
+            'barcode' => '890123456',
+            'unit' => 'pack',
+            'default_cost_price' => 1.00,
+            'default_selling_price' => 2.50,
+            'track_inventory' => true,
+            'is_controlled' => false,
+            'active' => true,
+        ])->assertCreated()->json('data');
+
+        $controlled = $this->postJson('/api/v1/pharmacy/medications', [
+            'name' => 'Tramadol 50mg',
+            'sku' => 'TRM-50',
+            'unit' => 'tablet',
+            'default_selling_price' => 5.00,
+            'track_inventory' => true,
+            'is_controlled' => true,
+            'active' => true,
+        ])->assertCreated()->json('data');
+
+        $this->postJson('/api/v1/pharmacy/batches', [
+            'medication_id' => $otc['id'],
+            'batch_number' => 'PCM-B1',
+            'expiry_date' => now()->addMonths(6)->toDateString(),
+            'quantity' => 10,
+            'unit_cost' => 1.00,
+        ])->assertCreated();
+
+        // Walk-in POS cannot sell controlled medication
+        $this->postJson('/api/v1/pharmacy/pos/checkout', [
+            'customer_type' => 'walk_in',
+            'method' => 'cash',
+            'items' => [['medication_id' => $controlled['id'], 'quantity' => 1, 'unit_price' => 5.00]],
+        ])->assertUnprocessable();
+
+        // POS catalog search finds by barcode
+        $this->getJson('/api/v1/pharmacy/pos/catalog?search=890123456')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $otc['id'])
+            ->assertJsonPath('data.0.branch_stock', 10);
+
+        // One-step walk-in POS checkout creates completed sale, deducts stock, issues paid invoice & receipt
+        $checkout = $this->postJson('/api/v1/pharmacy/pos/checkout', [
+            'customer_type' => 'walk_in',
+            'customer_name' => 'Walk-in Buyer',
+            'customer_phone' => '+252611223344',
+            'method' => 'cash',
+            'pay_now' => true,
+            'items' => [['medication_id' => $otc['id'], 'quantity' => 2, 'unit_price' => 2.50]],
+        ])->assertCreated()->json('data');
+
+        $this->assertSame('walk_in', $checkout['sale']['customer_type']);
+        $this->assertNull($checkout['sale']['patient_id']);
+        $this->assertSame('Walk-in Buyer', $checkout['sale']['customer_name']);
+        $this->assertSame('completed', $checkout['sale']['status']);
+        $this->assertSame('paid', $checkout['invoice']['status']);
+        $this->assertSame('5.00', $checkout['invoice']['total']);
+        $this->assertSame('walk_in', $checkout['invoice']['customer']['type']);
+        $this->assertNotEmpty($checkout['invoice']['payments'][0]['receipt']['number'] ?? null);
+        $this->assertDatabaseHas('pharmacy_batches', ['medication_id' => $otc['id'], 'quantity_on_hand' => 8]);
+
+        // Receipt endpoint works for walk-in invoices
+        $paymentId = $checkout['invoice']['payments'][0]['id'];
+        $this->getJson('/api/v1/billing/payments/'.$paymentId.'/receipt')
+            ->assertOk()
+            ->assertJsonPath('data.snapshot.customer_name', 'Walk-in Buyer');
+
+        // Default name falls back to "Walk-in Customer" when omitted
+        $anon = $this->postJson('/api/v1/pharmacy/pos/checkout', [
+            'customer_type' => 'walk_in',
+            'method' => 'cash',
+            'items' => [['medication_id' => $otc['id'], 'quantity' => 1, 'unit_price' => 2.50]],
+        ])->assertCreated()->json('data');
+        $this->assertSame('Walk-in Customer', $anon['sale']['customer_name']);
+        $this->assertSame('Walk-in Customer', $anon['invoice']['customer']['name']);
+    }
 }

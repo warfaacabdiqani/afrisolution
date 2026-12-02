@@ -7,6 +7,7 @@ const features = computed(() => context.data?.features || {});
 
 const tabs = computed(() => [
     { to: '/app/pharmacy/queue', label: 'Dispensing Queue', show: true },
+    { to: '/app/pharmacy/pos', label: 'Walk-in POS', show: context.can('pharmacy.sales.create') && context.allowed('billing') },
     { to: '/app/pharmacy/inventory', label: 'Inventory & Batches', show: Boolean(features.value.medicine_inventory) },
     { to: '/app/pharmacy/alerts', label: 'Stock Alerts', show: Boolean(features.value.stock_alerts) },
     { to: '/app/pharmacy/suppliers', label: 'Suppliers', show: Boolean(features.value.suppliers) },

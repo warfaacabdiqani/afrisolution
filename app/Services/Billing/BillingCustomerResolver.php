@@ -19,8 +19,20 @@ class BillingCustomerResolver
         return [$definition['column'], $customer->id];
     }
 
-    public function resolve(Tenant $tenant, string $type, int $id, int $branchId): array
+    public function resolve(Tenant $tenant, string $type, ?int $id, int $branchId, ?string $customerName = null): array
     {
+        if ($type === 'walk_in') {
+            if (!app(BusinessProfileService::class)->moduleEnabled($tenant, 'pharmacy')) {
+                throw ValidationException::withMessages(['customer' => 'Walk-in pharmacy sales are not available for this business.']);
+            }
+            $name = trim((string) ($customerName ?? ''));
+
+            return [
+                'patient_id' => null,
+                'salon_client_id' => null,
+                'customer_name' => $name !== '' ? $name : 'Walk-in Customer',
+            ];
+        }
         $definition = config('billing.customers.'.$type);
         if (!$definition || !app(BusinessProfileService::class)->moduleEnabled($tenant, $definition['capability'])) {
             throw ValidationException::withMessages(['customer' => 'This customer type is not available for this business.']);

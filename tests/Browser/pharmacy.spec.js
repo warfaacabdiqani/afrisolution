@@ -193,6 +193,15 @@ test('dental and clinic pharmacy queue, inventory, procurement and billing flow'
     await page.getByRole('button', { name: 'Create Invoice' }).click();
     await expect(page.getByRole('link', { name: /INV-/ })).toBeVisible();
 
+    // 6. Walk-in POS one-step checkout -> paid invoice & receipt
+    await page.getByRole('link', { name: 'Walk-in POS' }).click();
+    await expect(page).toHaveURL(/app\/pharmacy\/pos$/);
+    await page.getByRole('button', { name: '+ Add' }).first().click();
+    await page.getByLabel('Customer name (optional)', { exact: true }).fill('Counter Walk-in');
+    await page.getByRole('button', { name: /Complete & Pay/ }).click();
+    await expect(page.getByText(/Sale PHM-000002 completed/)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Print Receipt' })).toBeVisible();
+
     // Mobile overflow check
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();

@@ -161,6 +161,7 @@ const router = createRouter({
             { path: 'pharmacy', component: () => import('../pages/pharmacy/Layout.vue'), meta: { clinicModule: 'pharmacy' }, children: [
                 { path: '', redirect: '/app/pharmacy/queue' },
                 { path: 'queue', component: () => import('../pages/pharmacy/Queue.vue'), meta: { clinicModule: 'pharmacy', feature: 'pharmacy' } },
+                { path: 'pos', component: () => import('../pages/pharmacy/Pos.vue'), meta: { clinicModule: 'pharmacy', feature: 'pharmacy', permission: 'pharmacy.sales.create' } },
                 { path: 'inventory', component: () => import('../pages/pharmacy/Inventory.vue'), meta: { clinicModule: 'pharmacy', feature: 'medicine_inventory' } },
                 { path: 'alerts', component: () => import('../pages/pharmacy/Alerts.vue'), meta: { clinicModule: 'pharmacy', feature: 'stock_alerts' } },
                 { path: 'suppliers', component: () => import('../pages/pharmacy/Suppliers.vue'), meta: { clinicModule: 'pharmacy', feature: 'suppliers' } },

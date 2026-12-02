@@ -45,7 +45,7 @@ class BillingController extends Controller
         $identity = $invoice->document_snapshot;
         return (new BillingInvoiceResource($invoice))->additional(['document' => [
             'identity' => $identity ?? app(\App\Services\Billing\BillingDocumentSnapshot::class)->identity($context, $invoice->branch->name,
-                $invoice->salon_client_id ? 'salon_client' : 'patient'),
+                $invoice->salon_client_id ? 'salon_client' : ($invoice->patient_id ? 'patient' : 'walk_in')),
             'historical_identity_available' => $identity !== null,
         ]]);
     }

@@ -28,7 +28,7 @@ class BillingService
             $branch = Branch::whereIn('id', $context['branches']->pluck('id'))->findOrFail($snapshot['branch_id']);
             $existing = $this->visible($context)->where('source_type', $sourceType)->where('source_id', $sourceId)->first();
             if ($existing) return $existing->load(['branch', 'items', 'payments.receipt']);
-            $customer = app(BillingCustomerResolver::class)->resolve($tenant, $snapshot['customer_type'], (int) $snapshot['customer_id'], $branch->id);
+            $customer = app(BillingCustomerResolver::class)->resolve($tenant, $snapshot['customer_type'], $snapshot['customer_id'] !== null ? (int) $snapshot['customer_id'] : null, $branch->id, $snapshot['customer_name'] ?? null);
 
             $month = now($tenant->timezone)->startOfMonth()->utc();
             $nextMonth = now($tenant->timezone)->startOfMonth()->addMonth()->utc();
@@ -98,7 +98,7 @@ class BillingService
                 $number = $settings['receipt_prefix'].str_pad((string) $tenant->billing_receipt_sequence, (int) $settings['number_length'], '0', STR_PAD_LEFT);
             } while (BillingReceipt::where('number', $number)->exists());
             $identity = app(BillingDocumentSnapshot::class)->identity($context, $invoice->branch->name,
-                $invoice->salon_client_id ? 'salon_client' : 'patient');
+                $invoice->salon_client_id ? 'salon_client' : ($invoice->patient_id ? 'patient' : 'walk_in'));
             $receipt = $payment->receipt()->create([
                 'invoice_id' => $invoice->id, 'number' => $number,
                 'snapshot' => $identity + [

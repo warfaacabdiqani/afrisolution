@@ -16,7 +16,7 @@ class BillingDocumentSnapshot
             'business_email' => (string) ($general['email'] ?? ''),
             'business_phone' => (string) ($general['phone'] ?? ''),
             'business_address' => (string) ($general['address'] ?? ''),
-            'customer_label' => $customerType === 'salon_client' ? 'Client' : 'Patient',
+            'customer_label' => $customerType === 'salon_client' ? 'Client' : ($customerType === 'walk_in' ? 'Customer' : 'Patient'),
         ];
     }
 }

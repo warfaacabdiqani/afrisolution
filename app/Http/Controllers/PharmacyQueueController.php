@@ -13,11 +13,17 @@ class PharmacyQueueController extends Controller
     {
         $context = $access->context($request);
         $settings = $access->settings($context);
+        $billing = app(\App\Services\ClinicSettingsService::class)->section((int) $context['clinic']->id, 'billing');
 
         return response()->json([
             'data' => [
                 'currency' => $access->currency($context),
                 'settings' => $settings,
+                'billing' => [
+                    'tax_rate' => (float) ($billing['tax_rate'] ?? 0),
+                    'payment_methods' => $billing['payment_methods'] ?? ['cash'],
+                    'partial_payments' => (bool) ($billing['partial_payments'] ?? true),
+                ],
                 'statuses' => collect(PharmacyQueueService::QUEUE_STATUSES)
                     ->mapWithKeys(fn ($s) => [$s => config("prescriptions.statuses.$s", ucfirst(str_replace('_', ' ', $s)))])
                     ->all(),
@@ -72,6 +78,53 @@ class PharmacyQueueController extends Controller
                     'patient_number' => $p->patient_number,
                     'phone' => $p->phone,
                 ]),
+        ]);
+    }
+
+    public function posCatalog(Request $request, PharmacyAccessService $access)
+    {
+        $context = $access->context($request);
+        $data = $request->validate(['search' => 'nullable|string|max:150', 'branch_id' => 'nullable|integer']);
+        $branchId = $access->branchId($context, $data['branch_id'] ?? null);
+
+        $query = \App\Models\Medication::where('active', true);
+        if (!empty($data['search'])) {
+            $like = '%'.trim($data['search']).'%';
+            $query->where(fn ($q) => $q->where('name', 'like', $like)
+                ->orWhere('generic_name', 'like', $like)
+                ->orWhere('sku', 'like', $like)
+                ->orWhere('barcode', 'like', $like));
+        }
+
+        $meds = $query->orderBy('name')->limit(40)->get();
+        $stockMap = [];
+        if (!empty($context['features']['medicine_inventory']) && $meds->isNotEmpty()) {
+            $stockMap = \App\Models\PharmacyBatch::where('branch_id', $branchId)
+                ->whereIn('medication_id', $meds->pluck('id'))
+                ->where('status', 'active')
+                ->where('quantity_on_hand', '>', 0)
+                ->where(fn ($q) => $q->whereNull('expiry_date')->orWhereDate('expiry_date', '>=', $context['today']))
+                ->select('medication_id', \Illuminate\Support\Facades\DB::raw('sum(quantity_on_hand) as stock_on_hand'))
+                ->groupBy('medication_id')
+                ->pluck('stock_on_hand', 'medication_id')
+                ->all();
+        }
+
+        return response()->json([
+            'data' => $meds->map(fn ($m) => [
+                'id' => $m->id,
+                'name' => $m->name,
+                'generic_name' => $m->generic_name,
+                'strength' => $m->strength,
+                'dosage_form' => $m->dosage_form,
+                'sku' => $m->sku,
+                'barcode' => $m->barcode,
+                'unit' => $m->unit,
+                'default_selling_price' => $m->default_selling_price,
+                'track_inventory' => (bool) $m->track_inventory,
+                'is_controlled' => (bool) $m->is_controlled,
+                'branch_stock' => !empty($context['features']['medicine_inventory']) ? round((float) ($stockMap[$m->id] ?? 0), 2) : null,
+            ])->values()->all(),
         ]);
     }
 

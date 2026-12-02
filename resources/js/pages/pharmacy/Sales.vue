@@ -24,7 +24,7 @@ const saving = ref(false);
 
 const createModal = ref(false);
 const saleForm = reactive({
-    patient_id: '', prescription_id: null, patient_label: '', discount: 0, notes: '', complete: true, items: [],
+    customer_type: 'patient', patient_id: '', customer_name: '', customer_phone: '', prescription_id: null, patient_label: '', discount: 0, notes: '', complete: true, items: [],
 });
 
 let generation = 0;
@@ -73,7 +73,10 @@ function onSelectMed(line) {
 
 async function openNewSale(prescriptionId = null) {
     modalError.value = null;
+    saleForm.customer_type = 'patient';
     saleForm.patient_id = '';
+    saleForm.customer_name = '';
+    saleForm.customer_phone = '';
     saleForm.prescription_id = prescriptionId;
     saleForm.patient_label = '';
     saleForm.discount = 0;
@@ -110,7 +113,10 @@ async function saveSale() {
     try {
         await pharmacyService.createSale({
             branch_id: context.data?.branch?.id,
-            patient_id: saleForm.prescription_id ? undefined : Number(saleForm.patient_id),
+            customer_type: saleForm.prescription_id ? 'patient' : saleForm.customer_type,
+            patient_id: saleForm.prescription_id || saleForm.customer_type === 'walk_in' ? undefined : Number(saleForm.patient_id),
+            customer_name: !saleForm.prescription_id && saleForm.customer_type === 'walk_in' ? (saleForm.customer_name || null) : undefined,
+            customer_phone: !saleForm.prescription_id && saleForm.customer_type === 'walk_in' ? (saleForm.customer_phone || null) : undefined,
             prescription_id: saleForm.prescription_id || undefined,
             discount: Number(saleForm.discount || 0),
             notes: saleForm.notes || null,
@@ -193,12 +199,12 @@ onUnmounted(() => { ++generation; });
             <p v-if="busy" class="p-6" role="status">Loading pharmacy sales…</p>
             <table v-else-if="rows" class="w-full text-left text-sm">
                 <thead>
-                    <tr><th class="p-4">Sale #</th><th class="p-4">Patient</th><th class="p-4">Prescription</th><th class="p-4">Total</th><th class="p-4">Status</th><th class="p-4">Invoice</th><th class="p-4">Actions</th></tr>
+                    <tr><th class="p-4">Sale #</th><th class="p-4">Customer</th><th class="p-4">Prescription</th><th class="p-4">Total</th><th class="p-4">Status</th><th class="p-4">Invoice</th><th class="p-4">Actions</th></tr>
                 </thead>
                 <tbody>
                     <tr v-for="sale in rows.data" :key="sale.id" class="border-t border-slate-200">
                         <td class="p-4 font-semibold">{{ sale.sale_number }}<div class="text-xs font-normal text-slate-500">{{ sale.sale_date?.slice(0, 10) }}</div></td>
-                        <td class="p-4">{{ sale.patient?.full_name }}</td>
+                        <td class="p-4">{{ sale.patient?.full_name || sale.customer_name || 'Walk-in Customer' }}<div v-if="sale.customer_type === 'walk_in'" class="text-xs text-slate-500">Walk-in{{ sale.customer_phone ? ` · ${sale.customer_phone}` : '' }}</div></td>
                         <td class="p-4">{{ sale.prescription?.prescription_number || 'Direct Sale' }}</td>
                         <td class="p-4 font-semibold">{{ sale.currency }} {{ Number(sale.total).toFixed(2) }}</td>
                         <td class="p-4 capitalize">{{ sale.status }}</td>
@@ -224,20 +230,30 @@ onUnmounted(() => { ++generation; });
                 <FormErrors :error="modalError" />
                 <form class="space-y-4" @submit.prevent="saveSale">
                     <div v-if="saleForm.prescription_id" class="rounded-lg bg-slate-50 p-3 text-sm font-semibold">{{ saleForm.patient_label }}</div>
-                    <div v-else class="form-grid">
-                        <label class="field">Search patient
-                            <div class="flex gap-2">
-                                <input v-model="patientSearch" placeholder="Name, ID or phone" />
-                                <button type="button" class="btn-secondary" @click="searchPatients">Find</button>
-                            </div>
-                        </label>
-                        <label class="field">Patient *
-                            <select v-model="saleForm.patient_id" required>
-                                <option value="">Select patient</option>
-                                <option v-for="p in patientResults" :key="p.id" :value="p.id">{{ p.full_name }} ({{ p.patient_number }})</option>
-                            </select>
-                        </label>
-                    </div>
+                    <template v-else>
+                        <div class="flex gap-2">
+                            <button type="button" :class="saleForm.customer_type === 'patient' ? 'btn' : 'btn-secondary'" @click="saleForm.customer_type = 'patient'">Registered Patient</button>
+                            <button type="button" :class="saleForm.customer_type === 'walk_in' ? 'btn' : 'btn-secondary'" @click="saleForm.customer_type = 'walk_in'">Walk-in Customer</button>
+                        </div>
+                        <div v-if="saleForm.customer_type === 'walk_in'" class="form-grid">
+                            <label class="field">Customer name (optional)<input v-model.trim="saleForm.customer_name" placeholder="Walk-in Customer" maxlength="150" /></label>
+                            <label class="field">Phone (optional)<input v-model.trim="saleForm.customer_phone" maxlength="40" /></label>
+                        </div>
+                        <div v-else class="form-grid">
+                            <label class="field">Search patient
+                                <div class="flex gap-2">
+                                    <input v-model="patientSearch" placeholder="Name, ID or phone" />
+                                    <button type="button" class="btn-secondary" @click="searchPatients">Find</button>
+                                </div>
+                            </label>
+                            <label class="field">Patient *
+                                <select v-model="saleForm.patient_id" required>
+                                    <option value="">Select patient</option>
+                                    <option v-for="p in patientResults" :key="p.id" :value="p.id">{{ p.full_name }} ({{ p.patient_number }})</option>
+                                </select>
+                            </label>
+                        </div>
+                    </template>
                     <div class="space-y-2">
                         <div class="flex items-center justify-between">
                             <h3 class="font-semibold text-sm">Items</h3>

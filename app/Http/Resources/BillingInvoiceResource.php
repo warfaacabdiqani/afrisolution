@@ -19,7 +19,7 @@ class BillingInvoiceResource extends JsonResource
         }
         return $data + [
             'branch' => $this->branch ? ['id' => $this->branch->id, 'name' => $this->branch->name] : null,
-            'customer' => ['type' => $this->patient_id ? 'patient' : ($this->salon_client_id ? 'salon_client' : null),
+            'customer' => ['type' => $this->patient_id ? 'patient' : ($this->salon_client_id ? 'salon_client' : 'walk_in'),
                 'id' => $this->patient_id ?? $this->salon_client_id, 'name' => $this->customer_name],
             'source' => ['type' => $this->source_type, 'id' => $this->source_id],
             'balance' => BillingMoney::balance($this->resource),
