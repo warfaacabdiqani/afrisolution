@@ -2,6 +2,7 @@
 
 return [
     'dental_permissions' => ['dental.view', 'dental.chart', 'dental.procedures.manage', 'dental.plans.manage', 'dental.treatments.complete'],
+    'pharmacy_permissions' => ['pharmacy.view', 'pharmacy.manage', 'pharmacy.inventory.manage', 'pharmacy.batches.adjust', 'pharmacy.suppliers.manage', 'pharmacy.purchases.manage', 'pharmacy.sales.create'],
     'billing_permissions' => ['billing.view', 'billing.create', 'billing.payments'],
     'whatsapp_permissions' => ['whatsapp.view', 'whatsapp.manage', 'whatsapp.send'],
     'salon_permissions' => ['appointments.start_service','appointments.override_conflict','appointments.discount','clients.view','clients.create','clients.update','clients.archive','salon_staff.view','salon_staff.manage','services.view','services.create','services.update','services.archive','service_categories.manage','clinic_settings.salon.update'],
@@ -45,7 +46,7 @@ return [
         'receptionist' => ['doctors.view', 'doctors.schedule.view', 'dashboard.view', 'patients.view', 'patients.create', 'patients.update', 'appointments.view', 'appointments.view_all', 'appointments.create', 'appointments.update', 'appointments.reschedule', 'appointments.cancel', 'appointments.check_in', 'support.view', 'support.tickets.create', 'support.tickets.view_own'],
         'doctor' => ['dental.view', 'dental.chart', 'dental.plans.manage', 'dental.treatments.complete', 'doctors.view', 'doctors.schedule.view', 'dashboard.view', 'patients.view', 'patients.medical_history.view', 'patients.medical_history.update', 'patients.documents.view', 'patients.documents.upload', 'appointments.view', 'appointments.start_consultation', 'appointments.complete', 'consultations.view', 'consultations.create', 'consultations.update', 'prescriptions.view', 'prescriptions.create', 'prescriptions.update', 'prescriptions.cancel', 'prescriptions.print', 'support.view', 'support.tickets.create', 'support.tickets.view_own'],
         'nurse' => ['dashboard.view', 'patients.view', 'patients.medical_history.view', 'patients.medical_history.update', 'appointments.view', 'appointments.view_all', 'appointments.check_in', 'consultations.view', 'support.view', 'support.tickets.create', 'support.tickets.view_own'],
-        'pharmacist' => ['dashboard.view', 'pharmacy.view', 'pharmacy.manage', 'prescriptions.view', 'prescriptions.view_all_doctors', 'prescriptions.dispense', 'prescriptions.print', 'support.view', 'support.tickets.create', 'support.tickets.view_own'],
+        'pharmacist' => ['dashboard.view', 'pharmacy.view', 'pharmacy.manage', 'pharmacy.inventory.manage', 'pharmacy.batches.adjust', 'pharmacy.suppliers.manage', 'pharmacy.purchases.manage', 'pharmacy.sales.create', 'prescriptions.view', 'prescriptions.view_all_doctors', 'prescriptions.dispense', 'prescriptions.print', 'billing.view', 'billing.create', 'support.view', 'support.tickets.create', 'support.tickets.view_own'],
         'cashier' => ['dashboard.view', 'billing.view', 'billing.create', 'billing.payments', 'support.view', 'support.tickets.create', 'support.tickets.view_own'],
         'management' => ['doctors.view', 'doctors.schedule.view', 'dashboard.view', 'reports.view', 'staff.view', 'support.view', 'support.tickets.create', 'support.tickets.view_own', 'support.tickets.view_clinic'],
     ],

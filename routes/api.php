@@ -96,6 +96,38 @@ Route::middleware(['auth:sanctum', 'email.verified'])->prefix('v1')->group(funct
         Route::get('tenants/{tenant}/branches', [ProvisioningController::class, 'branches'])->middleware('platform.permission:tenants.view');
         Route::post('tenants/{tenant}/branches', [ProvisioningController::class, 'addBranch'])->middleware('platform.permission:tenants.manage');
     });
+    Route::prefix('pharmacy')->middleware(['platform.available','tenant'])->group(function () {
+        Route::get('options', [\App\Http\Controllers\PharmacyQueueController::class, 'options']);
+        Route::get('stats', [\App\Http\Controllers\PharmacyQueueController::class, 'stats']);
+        Route::get('patients', [\App\Http\Controllers\PharmacyQueueController::class, 'patients']);
+        Route::get('queue', [\App\Http\Controllers\PharmacyQueueController::class, 'index']);
+        Route::get('queue/{prescription}', [\App\Http\Controllers\PharmacyQueueController::class, 'show'])->whereNumber('prescription');
+        Route::post('queue/{prescription}/dispense', [\App\Http\Controllers\PharmacyQueueController::class, 'dispense'])->whereNumber('prescription');
+        Route::get('medications', [\App\Http\Controllers\PharmacyInventoryController::class, 'medications']);
+        Route::post('medications', [\App\Http\Controllers\PharmacyInventoryController::class, 'saveMedication']);
+        Route::put('medications/{medication}', [\App\Http\Controllers\PharmacyInventoryController::class, 'saveMedication'])->whereNumber('medication');
+        Route::get('batches', [\App\Http\Controllers\PharmacyInventoryController::class, 'batches']);
+        Route::post('batches', [\App\Http\Controllers\PharmacyInventoryController::class, 'storeBatch']);
+        Route::post('batches/{batch}/adjust', [\App\Http\Controllers\PharmacyInventoryController::class, 'adjustBatch'])->whereNumber('batch');
+        Route::get('movements', [\App\Http\Controllers\PharmacyInventoryController::class, 'movements']);
+        Route::get('alerts', [\App\Http\Controllers\PharmacyInventoryController::class, 'alerts']);
+        Route::get('suppliers', [\App\Http\Controllers\PharmacyProcurementController::class, 'suppliers']);
+        Route::post('suppliers', [\App\Http\Controllers\PharmacyProcurementController::class, 'saveSupplier']);
+        Route::put('suppliers/{supplier}', [\App\Http\Controllers\PharmacyProcurementController::class, 'saveSupplier'])->whereNumber('supplier');
+        Route::post('suppliers/{supplier}/archive', [\App\Http\Controllers\PharmacyProcurementController::class, 'archiveSupplier'])->whereNumber('supplier');
+        Route::get('purchases', [\App\Http\Controllers\PharmacyProcurementController::class, 'purchases']);
+        Route::post('purchases', [\App\Http\Controllers\PharmacyProcurementController::class, 'savePurchase']);
+        Route::get('purchases/{purchase}', [\App\Http\Controllers\PharmacyProcurementController::class, 'showPurchase'])->whereNumber('purchase');
+        Route::put('purchases/{purchase}', [\App\Http\Controllers\PharmacyProcurementController::class, 'savePurchase'])->whereNumber('purchase');
+        Route::post('purchases/{purchase}/receive', [\App\Http\Controllers\PharmacyProcurementController::class, 'receivePurchase'])->whereNumber('purchase');
+        Route::post('purchases/{purchase}/cancel', [\App\Http\Controllers\PharmacyProcurementController::class, 'cancelPurchase'])->whereNumber('purchase');
+        Route::get('sales', [\App\Http\Controllers\PharmacySaleController::class, 'index']);
+        Route::post('sales', [\App\Http\Controllers\PharmacySaleController::class, 'store']);
+        Route::get('sales/{sale}', [\App\Http\Controllers\PharmacySaleController::class, 'show'])->whereNumber('sale');
+        Route::post('sales/{sale}/complete', [\App\Http\Controllers\PharmacySaleController::class, 'complete'])->whereNumber('sale');
+        Route::post('sales/{sale}/cancel', [\App\Http\Controllers\PharmacySaleController::class, 'cancel'])->whereNumber('sale');
+        Route::post('sales/{sale}/invoice', [\App\Http\Controllers\PharmacySaleController::class, 'invoice'])->whereNumber('sale');
+    });
     Route::prefix('dental')->middleware(['platform.available','tenant'])->group(function () {
         Route::get('options', [\App\Http\Controllers\DentalController::class, 'options']);
         Route::get('patients/{patient}/plans', [\App\Http\Controllers\DentalPlanController::class, 'index'])->whereNumber('patient');

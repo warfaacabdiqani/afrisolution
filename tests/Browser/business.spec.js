@@ -43,10 +43,9 @@ test('business navigation switches without logout and route denials explain the 
         }
         await expect(nav.getByRole('link', { name: settings, exact: true })).toBeVisible();
         await expect(page.locator('.clinic-brand small')).toHaveText(subtitle);
-        for (const name of ['Patients', 'Doctors / Clinicians', 'Consultations', 'Prescriptions']) {
+        for (const name of ['Patients', 'Doctors / Clinicians', 'Consultations', 'Prescriptions', 'Pharmacy']) {
             await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(healthcare ? 1 : 0);
         }
-        await expect(nav.getByRole('link', { name: 'Pharmacy', exact: true })).toHaveCount(slug === 'clinic' ? 1 : 0);
         await nav.getByRole('link', { name: settings, exact: true }).click();
         await expect(page.getByRole('heading', { name: settings, exact: true })).toBeVisible();
         if (!healthcare) {

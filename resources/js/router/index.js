@@ -153,6 +153,15 @@ const router = createRouter({
             ]),
             { path: 'dental', redirect: '/app/dental/procedures', meta: { clinicModule: 'dental' } },
             { path: 'dental/procedures', component: () => import('../pages/dental/Procedures.vue'), meta: { clinicModule: 'dental' } },
+            { path: 'pharmacy', component: () => import('../pages/pharmacy/Layout.vue'), meta: { clinicModule: 'pharmacy' }, children: [
+                { path: '', redirect: '/app/pharmacy/queue' },
+                { path: 'queue', component: () => import('../pages/pharmacy/Queue.vue'), meta: { clinicModule: 'pharmacy', feature: 'pharmacy' } },
+                { path: 'inventory', component: () => import('../pages/pharmacy/Inventory.vue'), meta: { clinicModule: 'pharmacy', feature: 'medicine_inventory' } },
+                { path: 'alerts', component: () => import('../pages/pharmacy/Alerts.vue'), meta: { clinicModule: 'pharmacy', feature: 'stock_alerts' } },
+                { path: 'suppliers', component: () => import('../pages/pharmacy/Suppliers.vue'), meta: { clinicModule: 'pharmacy', feature: 'suppliers' } },
+                { path: 'purchases', component: () => import('../pages/pharmacy/Purchases.vue'), meta: { clinicModule: 'pharmacy', feature: 'purchases' } },
+                { path: 'sales', component: () => import('../pages/pharmacy/Sales.vue'), meta: { clinicModule: 'pharmacy', feature: 'pharmacy' } },
+            ] },
             { path: 'patients', component: PatientsIndex, meta: { clinicModule: 'patients', patientList: true } },
             { path: 'appointments', component: BusinessAppointments, meta: { clinicModule: 'appointments', appointmentCalendar: true } },
             { path: 'appointments/hours', component: () => import('../pages/salon/bookings/Hours.vue'), meta: { clinicModule: 'appointments', salonOnly: true } },
@@ -206,7 +215,6 @@ const router = createRouter({
             { path: 'reports/appointments/no-shows', component: AppointmentsStatusesReport, meta: { clinicModule: 'reports' } },
             ...[
                 ['consultations', 'Consultations'],
-                ['pharmacy', 'Pharmacy'],
                 ['billing/invoices/create', 'New Invoice'],
             ].map(([path, title]) => ({ path, component: ModuleAccess, meta: { title, clinicModule: path.split('/')[0], create: path.endsWith('/create') } })),
         ] },

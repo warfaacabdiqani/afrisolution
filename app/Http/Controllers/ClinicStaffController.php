@@ -152,6 +152,7 @@ class ClinicStaffController extends Controller
                 'whatsapp_permissions' => !empty($context['features']['whatsapp_notifications']) ? config('clinic.whatsapp_permissions') : [],
                 'salon_permissions' => $context['business_type']['slug'] === 'beauty-salon' ? config('clinic.salon_permissions') : [],
                 'dental_permissions' => $context['business_type']['slug'] === 'dental' ? config('clinic.dental_permissions') : [],
+                'pharmacy_permissions' => !empty($context['business_modules']['pharmacy']) ? config('clinic.pharmacy_permissions') : [],
                 'roles' => $roles,
                 'role_permissions' => collect(config('clinic.roles'))
                     ->map(fn (array $permissions, string $role) => [

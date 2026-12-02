@@ -4,6 +4,7 @@ return [
     // Only registered server-side adapters can supply charges to the ledger.
     'sources' => [
         'dental_treatment' => App\Services\Billing\DentalTreatmentBillingAdapter::class,
+        'pharmacy_sale' => App\Services\Billing\PharmacySaleBillingAdapter::class,
         'clinic_appointment' => App\Services\Billing\ClinicAppointmentBillingAdapter::class,
         'clinic_appointment_deposit' => App\Services\Billing\ClinicAppointmentDepositAdapter::class,
         'salon_appointment' => App\Services\Billing\SalonBillingAdapter::class,
