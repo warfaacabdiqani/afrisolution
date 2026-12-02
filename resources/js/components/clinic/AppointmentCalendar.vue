@@ -18,8 +18,26 @@ async function move(delta) {
 }
 </script>
 <template>
-    <section class="clinic-panel"><div class="clinic-card-heading"><h2>Appointment Calendar</h2><RouterLink v-if="enabled" to="/app/appointments">View all</RouterLink></div>
-        <div class="clinic-calendar-title"><button aria-label="Previous month" @click="move(-1)"><AppIcon name="chevronLeft" :size="18" /></button><strong>{{ title }}</strong><button aria-label="Next month" @click="move(1)"><AppIcon name="chevronRight" :size="18" /></button></div>
-        <p v-if="error" class="hint" role="alert">{{error}}</p><div class="clinic-calendar"><small v-for="day in ['Sa','Su','Mo','Tu','We','Th','Fr']" :key="day">{{ day }}</small><template v-for="(date,index) in cells" :key="index"><span v-if="!date"></span><component :is="enabled ? 'RouterLink' : 'span'" v-else :to="enabled ? `/app/appointments?view=day&date=${date}` : undefined" :class="{ today: date === today, 'has-visits': activeDates.includes(date) }" :aria-label="date" :aria-current="date === today ? 'date' : undefined">{{ Number(date.slice(-2)) }}</component></template></div>
+    <section class="clinic-panel clinic-dashboard-card">
+        <div class="clinic-card-heading">
+            <div class="clinic-card-title">
+                <span class="clinic-card-icon"><AppIcon name="calendar" :size="17" /></span>
+                <h2>Appointment Calendar</h2>
+            </div>
+            <RouterLink v-if="enabled" class="clinic-card-action-link" to="/app/appointments">View all →</RouterLink>
+        </div>
+        <div class="clinic-calendar-title">
+            <button aria-label="Previous month" @click="move(-1)"><AppIcon name="chevronLeft" :size="17" /></button>
+            <strong>{{ title }}</strong>
+            <button aria-label="Next month" @click="move(1)"><AppIcon name="chevronRight" :size="17" /></button>
+        </div>
+        <p v-if="error" class="hint" role="alert">{{error}}</p>
+        <div class="clinic-calendar">
+            <small v-for="day in ['Sa','Su','Mo','Tu','We','Th','Fr']" :key="day">{{ day }}</small>
+            <template v-for="(date,index) in cells" :key="index">
+                <span v-if="!date"></span>
+                <component :is="enabled ? 'RouterLink' : 'span'" v-else :to="enabled ? `/app/appointments?view=day&date=${date}` : undefined" :class="{ today: date === today, 'has-visits': activeDates.includes(date) }" :aria-label="date" :aria-current="date === today ? 'date' : undefined">{{ Number(date.slice(-2)) }}</component>
+            </template>
+        </div>
     </section>
 </template>

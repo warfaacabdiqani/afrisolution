@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted } from 'vue';
 import { useClinicDashboardStore } from '../../stores/clinicDashboard';
+import AppIcon from '../../components/ui/AppIcon.vue';
 import FormErrors from '../../components/ui/FormErrors.vue';
 import AppointmentCalendar from '../../components/clinic/AppointmentCalendar.vue';
 import DashboardHeader from '../../components/dashboard/DashboardHeader.vue';
@@ -9,6 +10,14 @@ import DashboardSection from '../../components/dashboard/DashboardSection.vue';
 import BusinessInformation from '../../components/dashboard/BusinessInformation.vue';
 import QuickActions from '../../components/dashboard/QuickActions.vue';
 const dashboard = useClinicDashboardStore();
+function initials(name) {
+    return String(name || '')
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map(part => part[0]?.toUpperCase() || '')
+        .join('') || 'P';
+}
 onMounted(() => dashboard.load());
 </script>
 <template>
@@ -19,15 +28,41 @@ onMounted(() => dashboard.load());
         <DashboardHeader :business="dashboard.business" :today="dashboard.data.today" />
         <DashboardStatsGrid :widgets="dashboard.widgets" />
         <div class="clinic-dashboard-middle">
-            <DashboardSection v-if="dashboard.sections.appointments" :title="dashboard.sections.appointments.title">
-                <template #action><RouterLink to="/app/appointments">View all</RouterLink></template>
-                <template v-if="dashboard.sections.appointments.items.length"><RouterLink v-for="a in dashboard.sections.appointments.items" :key="a.id" :to="`/app/appointments/${a.id}`" class="patient-document-row"><time class="text-xs text-slate-500">{{ a.starts_at.slice(11,16) }}</time><span><strong>{{ a.patient.full_name }}</strong><small class="block mt-2 text-slate-500">{{ a.doctor.full_name }} � {{ a.type || 'Appointment' }}</small></span><small class="capitalize text-teal-700">{{ a.status.replaceAll('_', ' ') }}</small></RouterLink></template>
-                <div v-else class="clinic-empty"><strong>No appointments scheduled for today.</strong><p>Your daily schedule will appear here.</p></div>
+            <DashboardSection v-if="dashboard.sections.appointments" :title="dashboard.sections.appointments.title" icon="calendar">
+                <template #action><RouterLink class="clinic-card-action-link" to="/app/appointments">View all →</RouterLink></template>
+                <div v-if="dashboard.sections.appointments.items.length" class="clinic-dashboard-list">
+                    <RouterLink v-for="a in dashboard.sections.appointments.items" :key="a.id" :to="`/app/appointments/${a.id}`" class="clinic-list-row">
+                        <time class="clinic-time-badge">{{ a.starts_at.slice(11, 16) }}</time>
+                        <span class="clinic-row-main">
+                            <strong>{{ a.patient.full_name }}</strong>
+                            <small>{{ a.doctor.full_name }} · {{ a.type || 'Appointment' }}</small>
+                        </span>
+                        <span class="clinic-status-chip" :class="`status-${a.status}`">{{ a.status.replaceAll('_', ' ') }}</span>
+                    </RouterLink>
+                </div>
+                <div v-else class="clinic-empty">
+                    <span class="clinic-empty-icon mint"><AppIcon name="calendar" :size="24" /></span>
+                    <strong>No appointments scheduled for today.</strong>
+                    <p>Your daily schedule will appear here.</p>
+                </div>
             </DashboardSection>
-            <DashboardSection v-if="dashboard.sections.recent_customers" :title="dashboard.sections.recent_customers.title">
-                <template #action><RouterLink to="/app/patients">View all</RouterLink></template>
-                <template v-if="dashboard.sections.recent_customers.items.length"><RouterLink v-for="patient in dashboard.sections.recent_customers.items" :key="patient.id" :to="`/app/patients/${patient.id}`" class="patient-document-row"><span><strong>{{ patient.full_name }}</strong><small class="mt-2 block capitalize text-slate-500">{{ patient.gender }} � {{ patient.age === null ? 'Age unknown' : `${patient.age} years` }}</small></span><small class="text-slate-500">{{ new Date(patient.registered_at).toLocaleDateString() }}</small></RouterLink></template>
-                <div v-else class="clinic-empty"><strong>No patients have been registered yet.</strong><p>Recent registrations will appear here.</p></div>
+            <DashboardSection v-if="dashboard.sections.recent_customers" :title="dashboard.sections.recent_customers.title" icon="members">
+                <template #action><RouterLink class="clinic-card-action-link" to="/app/patients">View all →</RouterLink></template>
+                <div v-if="dashboard.sections.recent_customers.items.length" class="clinic-dashboard-list">
+                    <RouterLink v-for="patient in dashboard.sections.recent_customers.items" :key="patient.id" :to="`/app/patients/${patient.id}`" class="clinic-list-row">
+                        <span class="clinic-patient-avatar">{{ initials(patient.full_name) }}</span>
+                        <span class="clinic-row-main">
+                            <strong>{{ patient.full_name }}</strong>
+                            <small class="capitalize">{{ patient.gender }} · {{ patient.age === null ? 'Age unknown' : `${patient.age} years` }}</small>
+                        </span>
+                        <time class="clinic-date-chip">{{ new Date(patient.registered_at).toLocaleDateString() }}</time>
+                    </RouterLink>
+                </div>
+                <div v-else class="clinic-empty">
+                    <span class="clinic-empty-icon mint"><AppIcon name="patient" :size="24" /></span>
+                    <strong>No patients have been registered yet.</strong>
+                    <p>Recent registrations will appear here.</p>
+                </div>
             </DashboardSection>
             <BusinessInformation v-if="dashboard.sections.business_information" :section="dashboard.sections.business_information" :business="dashboard.business" />
         </div>

@@ -98,35 +98,163 @@ async function logout() {
     <div class="clinic-shell" @keydown.esc="drawer = false">
         <button v-if="drawer" class="clinic-overlay" aria-label="Close navigation" @click="drawer = false"></button>
         <aside class="clinic-sidebar" :class="{ 'is-open': drawer, 'is-collapsed': sidebarCollapsed }">
-            <RouterLink class="clinic-brand" to="/app/dashboard"><span class="clinic-logo"><AppIcon name="activity" :size="28" /></span><span class="clinic-brand-copy">{{ clinic.data?.clinic.name || 'Clinic workspace' }}<small>{{ clinic.businessProfile?.subtitle || 'Business workspace' }}</small></span></RouterLink>
+            <RouterLink class="clinic-brand" to="/app/dashboard">
+                <span class="clinic-logo"><AppIcon name="heartPulse" :size="22" /></span>
+                <span class="clinic-brand-copy">
+                    <span class="clinic-brand-name">{{ clinic.data?.clinic.name || 'Clinic workspace' }}</span>
+                    <small>{{ clinic.businessProfile?.subtitle || 'Business workspace' }}</small>
+                </span>
+            </RouterLink>
             <div class="clinic-sidebar-scroll">
-            <nav class="clinic-navigation" aria-label="Business navigation">
-                <template v-for="(section, sectionIndex) in navigationSections" :key="section.label || sectionIndex">
-                    <p v-if="section.label" class="clinic-nav-label clinic-section-heading">{{ section.label }}</p>
-                    <template v-for="item in section.items" :key="item.key">
-                        <div v-if="item.children" class="clinic-nav-label clinic-child-heading"><AppIcon :name="item.icon" /><span>{{ item.label }}</span></div>
-                        <template v-if="item.children"><RouterLink v-for="child in item.children" :key="child.key" :to="child.to" class="clinic-child-link" :class="{ selected: route.path === child.to }" :aria-label="sidebarCollapsed ? child.label : undefined" @click="drawer = false" @mouseenter="showSidebarTooltip($event, child.label)" @mouseleave="hideSidebarTooltip" @focus="showSidebarTooltip($event, child.label)" @blur="hideSidebarTooltip"><AppIcon :name="item.icon" :size="18" /><span>{{ child.label }}</span></RouterLink></template>
-                        <RouterLink v-else :to="item.to" :class="{ selected: route.path.split('/')[2] === item.key }" :aria-label="sidebarCollapsed ? item.label : undefined" @click="drawer = false" @mouseenter="showSidebarTooltip($event, item.label)" @mouseleave="hideSidebarTooltip" @focus="showSidebarTooltip($event, item.label)" @blur="hideSidebarTooltip"><AppIcon :name="item.icon" /><span>{{ item.label }}</span></RouterLink>
+                <nav class="clinic-navigation" aria-label="Business navigation">
+                    <template v-for="(section, sectionIndex) in navigationSections" :key="section.label || sectionIndex">
+                        <p
+                            v-if="section.label && !(section.label.toLowerCase() === 'dashboard' && section.items.length === 1 && section.items[0].key === 'dashboard')"
+                            class="clinic-nav-label clinic-section-heading"
+                        >{{ section.label }}</p>
+                        <template v-for="item in section.items" :key="item.key">
+                            <div v-if="item.children" class="clinic-nav-label clinic-child-heading">
+                                <AppIcon :name="item.icon" :size="16" />
+                                <span>{{ item.label }}</span>
+                            </div>
+                            <template v-if="item.children">
+                                <RouterLink
+                                    v-for="child in item.children"
+                                    :key="child.key"
+                                    :to="child.to"
+                                    class="clinic-child-link"
+                                    :class="{ selected: route.path === child.to }"
+                                    :aria-current="route.path === child.to ? 'page' : undefined"
+                                    :aria-label="sidebarCollapsed ? child.label : undefined"
+                                    @click="drawer = false"
+                                    @mouseenter="showSidebarTooltip($event, child.label)"
+                                    @mouseleave="hideSidebarTooltip"
+                                    @focus="showSidebarTooltip($event, child.label)"
+                                    @blur="hideSidebarTooltip"
+                                >
+                                    <AppIcon :name="item.icon" :size="17" />
+                                    <span>{{ child.label }}</span>
+                                </RouterLink>
+                            </template>
+                            <RouterLink
+                                v-else
+                                :to="item.to"
+                                :class="{ selected: route.path.split('/')[2] === item.key }"
+                                :aria-current="route.path.split('/')[2] === item.key ? 'page' : undefined"
+                                :aria-label="sidebarCollapsed ? item.label : undefined"
+                                @click="drawer = false"
+                                @mouseenter="showSidebarTooltip($event, item.label)"
+                                @mouseleave="hideSidebarTooltip"
+                                @focus="showSidebarTooltip($event, item.label)"
+                                @blur="hideSidebarTooltip"
+                            >
+                                <AppIcon :name="item.icon" :size="18" />
+                                <span>{{ item.label }}</span>
+                            </RouterLink>
+                        </template>
                     </template>
-                </template>
-            </nav>
-            <div class="clinic-sidebar-bottom">
-                <small>MY BUSINESS</small><div class="clinic-current" @mouseenter="showSidebarTooltip($event, clinic.data?.clinic.name || 'Select clinic')" @mouseleave="hideSidebarTooltip"><AppIcon name="clinics" /><span>{{ clinic.data?.clinic.name || 'Select clinic' }}<small>{{ clinic.data?.branch?.name || 'No branch selected' }}</small></span></div>
-                <RouterLink to="/app/clinics?switch=1" :aria-label="sidebarCollapsed ? 'Switch Business' : undefined" @mouseenter="showSidebarTooltip($event, 'Switch Business')" @mouseleave="hideSidebarTooltip" @focus="showSidebarTooltip($event, 'Switch Business')" @blur="hideSidebarTooltip"><AppIcon name="chevronRight" /><span>Switch Business</span></RouterLink>
-                <RouterLink v-if="clinic.allowed('support')" to="/app/support" :aria-label="sidebarCollapsed ? 'Help & Support' : undefined" @mouseenter="showSidebarTooltip($event, 'Help & Support')" @mouseleave="hideSidebarTooltip" @focus="showSidebarTooltip($event, 'Help & Support')" @blur="hideSidebarTooltip"><AppIcon name="roles" /><span>Help &amp; Support</span></RouterLink>
-                <button aria-label="Sign out" @click="logout" @mouseenter="showSidebarTooltip($event, 'Sign out')" @mouseleave="hideSidebarTooltip" @focus="showSidebarTooltip($event, 'Sign out')" @blur="hideSidebarTooltip"><AppIcon name="chevronLeft" /><span>Sign out</span></button>
-            </div>
+                </nav>
+                <div class="clinic-sidebar-bottom">
+                    <small class="clinic-sidebar-bottom-label">MY BUSINESS</small>
+                    <div
+                        class="clinic-current"
+                        @mouseenter="showSidebarTooltip($event, clinic.data?.clinic.name || 'Select clinic')"
+                        @mouseleave="hideSidebarTooltip"
+                    >
+                        <span class="clinic-current-icon"><AppIcon name="clinics" :size="17" /></span>
+                        <span class="clinic-current-copy">
+                            <strong>{{ clinic.data?.clinic.name || 'Select clinic' }}</strong>
+                            <small>{{ clinic.data?.branch?.name || 'No branch selected' }}</small>
+                        </span>
+                    </div>
+                    <RouterLink
+                        to="/app/clinics?switch=1"
+                        :aria-label="sidebarCollapsed ? 'Switch Business' : undefined"
+                        @mouseenter="showSidebarTooltip($event, 'Switch Business')"
+                        @mouseleave="hideSidebarTooltip"
+                        @focus="showSidebarTooltip($event, 'Switch Business')"
+                        @blur="hideSidebarTooltip"
+                    >
+                        <AppIcon name="switchBusiness" :size="17" />
+                        <span>Switch Business</span>
+                    </RouterLink>
+                    <RouterLink
+                        v-if="clinic.allowed('support')"
+                        to="/app/support"
+                        :class="{ selected: route.path.split('/')[2] === 'support' }"
+                        :aria-label="sidebarCollapsed ? 'Help & Support' : undefined"
+                        @mouseenter="showSidebarTooltip($event, 'Help & Support')"
+                        @mouseleave="hideSidebarTooltip"
+                        @focus="showSidebarTooltip($event, 'Help & Support')"
+                        @blur="hideSidebarTooltip"
+                    >
+                        <AppIcon name="support" :size="17" />
+                        <span>Help &amp; Support</span>
+                    </RouterLink>
+                    <button
+                        class="clinic-signout-btn"
+                        aria-label="Sign out"
+                        @click="logout"
+                        @mouseenter="showSidebarTooltip($event, 'Sign out')"
+                        @mouseleave="hideSidebarTooltip"
+                        @focus="showSidebarTooltip($event, 'Sign out')"
+                        @blur="hideSidebarTooltip"
+                    >
+                        <AppIcon name="logout" :size="17" />
+                        <span>Sign out</span>
+                    </button>
+                </div>
             </div>
         </aside>
         <div class="clinic-workspace">
             <header class="clinic-topbar">
-                <button class="clinic-menu" aria-label="Open navigation" :aria-expanded="drawer" @click="drawer = !drawer"><AppIcon name="menu" /></button>
-                <button class="clinic-sidebar-toggle" :aria-label="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'" @click="toggleSidebar"><AppIcon :name="sidebarCollapsed ? 'chevronRight' : 'chevronLeft'" /></button>
-                <details ref="branchSwitcher" class="clinic-switcher">
-                    <summary><AppIcon name="clinics" :size="25" /><span><strong>{{ clinic.data?.clinic.name || 'Clinic workspace' }}</strong><small>{{ clinic.data?.branch?.name || 'Select a branch' }}</small></span><span>⌄</span></summary>
-                    <div class="clinic-switcher-panel"><small>CURRENT BUSINESS</small><strong>{{ clinic.data?.clinic.name }}</strong><label class="field">Branch<select :value="clinic.data?.branch?.id" :disabled="clinic.busy || !clinic.data?.operational" @change="switchBranch"><option v-for="branch in clinic.data?.branches" :key="branch.id" :value="branch.id">{{ branch.name }}</option></select></label><RouterLink to="/app/clinics?switch=1">Switch Business →</RouterLink></div>
-                </details>
-                <div class="clinic-user"><span class="clinic-avatar">{{ auth.user?.name?.slice(0, 1) }}</span><span><strong>{{ auth.user?.name }}</strong><small>{{ clinic.data?.role?.replaceAll('_', ' ') || 'Clinic member' }}</small></span></div>
+                <div class="clinic-topbar-left">
+                    <button class="clinic-menu" aria-label="Open navigation" :aria-expanded="drawer" @click="drawer = !drawer">
+                        <AppIcon name="menu" :size="19" />
+                    </button>
+                    <button class="clinic-sidebar-toggle" :aria-label="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'" @click="toggleSidebar">
+                        <AppIcon :name="sidebarCollapsed ? 'chevronRight' : 'chevronLeft'" :size="18" />
+                    </button>
+                    <details ref="branchSwitcher" class="clinic-switcher">
+                        <summary>
+                            <span class="clinic-switcher-icon"><AppIcon name="clinics" :size="18" /></span>
+                            <span class="clinic-switcher-copy">
+                                <strong>{{ clinic.data?.clinic.name || 'Clinic workspace' }}</strong>
+                                <small>{{ clinic.data?.branch?.name || 'Select a branch' }}</small>
+                            </span>
+                            <span class="clinic-switcher-caret"><AppIcon name="chevronDown" :size="16" /></span>
+                        </summary>
+                        <div class="clinic-switcher-panel">
+                            <div class="clinic-switcher-head">
+                                <small>CURRENT BUSINESS</small>
+                                <strong>{{ clinic.data?.clinic.name }}</strong>
+                            </div>
+                            <label class="field">
+                                Branch
+                                <select :value="clinic.data?.branch?.id" :disabled="clinic.busy || !clinic.data?.operational" @change="switchBranch">
+                                    <option v-for="branch in clinic.data?.branches" :key="branch.id" :value="branch.id">{{ branch.name }}</option>
+                                </select>
+                            </label>
+                            <RouterLink class="clinic-switcher-link" to="/app/clinics?switch=1">
+                                <span>Switch Business</span>
+                                <AppIcon name="arrowRight" :size="15" />
+                            </RouterLink>
+                        </div>
+                    </details>
+                </div>
+                <div class="clinic-topbar-right">
+                    <div v-if="clinic.data?.operational" class="clinic-status-pill" aria-label="Workspace status">
+                        <span class="clinic-status-dot"></span>
+                        <span>{{ clinic.businessProfile?.subtitle || 'Healthcare' }}</span>
+                    </div>
+                    <div class="clinic-user">
+                        <span class="clinic-avatar">{{ auth.user?.name?.slice(0, 1)?.toUpperCase() || 'U' }}</span>
+                        <span class="clinic-user-copy">
+                            <strong>{{ auth.user?.name }}</strong>
+                            <small>{{ clinic.data?.role?.replaceAll('_', ' ') || 'Clinic member' }}</small>
+                        </span>
+                    </div>
+                </div>
             </header>
             <div class="clinic-content">
                 <FormErrors :error="error || clinic.error" />

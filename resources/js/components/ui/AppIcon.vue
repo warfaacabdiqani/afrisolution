@@ -23,6 +23,7 @@ trash:'M3 6h18M8 6V4h8v2m-9 0 1 15h8l1-15M10 11v6M14 11v6',
 clinics:'M3 21h18M5 21V5h10v16M9 9h2M9 13h2M9 17h2M15 10h4v11M17 14h2M17 18h2',
 revenue:'M12 2v20m5-16.5C15.8 4.5 14.2 4 12 4c-3 0-5 1.3-5 3s2 3 5 3 5 1.3 5 3-2 3-5 3c-2.2 0-3.8-.5-5-1.5',
 activity:'M3 12h4l3-8 4 16 3-8h4',
+heartPulse:'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z M3.22 12H9.5l1.5-2.5 2 5 1.5-2.5H20.8',
 calendar:'M3 5h18v16H3V5Zm4-3v6m10-6v6M3 10h18',
 dashboard:'M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm11 0h7v7h-7v-7Z',
 roles:'M12 3 4 6v6c0 4.5 3.2 7.4 8 9 4.8-1.6 8-4.5 8-9V6l-8-3Zm-3 9 2 2 4-4',
@@ -32,6 +33,11 @@ settings:'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.4-3.5a7 7 0 0 0-.1-1l2
 menu:'M4 6h16M4 12h16M4 18h16',
 chevronLeft:'m15 18-6-6 6-6',
 chevronRight:'m9 18 6-6-6-6',
+chevronDown:'m6 9 6 6 6-6',
+arrowRight:'M5 12h14m-6-6 6 6-6 6',
+switchBusiness:'M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5',
+logout:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 14 5-5-5-5m5 5H9',
+info:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-10v4m0-8h.01',
 };
 </script>
-<template><svg :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="paths[name]||paths.check"/></svg></template>
+<template><svg :width="size" :height="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="paths[name]||paths.check"/></svg></template>
