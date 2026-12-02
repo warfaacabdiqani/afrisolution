@@ -38,7 +38,7 @@ return [
         'navigation_profile' => [
             ['label' => 'Dashboard', 'items' => ['dashboard']],
             ['label' => 'Patient Care', 'items' => ['patients', 'appointments']],
-            ['label' => 'Clinical', 'items' => ['doctors', 'consultations', 'prescriptions']],
+            ['label' => 'Clinical', 'items' => ['doctors', 'consultations', 'prescriptions', 'laboratory']],
             ['label' => 'Operations', 'items' => ['pharmacy', 'billing']],
             ['label' => 'Analytics', 'items' => ['reports']],
             ['label' => 'Administration', 'items' => ['staff', 'support', 'settings']],
@@ -82,7 +82,7 @@ return [
         'navigation_profile' => [
             ['label' => 'Dashboard', 'items' => ['dashboard']],
             ['label' => 'Patient Care', 'items' => ['patients', 'appointments']],
-            ['label' => 'Clinical', 'items' => ['doctors', 'consultations', 'prescriptions', 'dental']],
+            ['label' => 'Clinical', 'items' => ['doctors', 'consultations', 'prescriptions', 'laboratory', 'dental']],
             ['label' => 'Operations', 'items' => ['pharmacy', 'billing']],
             ['label' => 'Analytics', 'items' => ['reports']],
             ['label' => 'Administration', 'items' => ['staff', 'support', 'settings']],

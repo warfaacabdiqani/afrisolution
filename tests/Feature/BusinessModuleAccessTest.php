@@ -35,7 +35,7 @@ class BusinessModuleAccessTest extends TestCase
             $this->workspace($slug);
             $data = $this->getJson('/api/v1/clinic/context')->assertOk()->assertJsonPath('data.business_profile.settings_label', 'Clinic Settings')->json('data');
             $allowed = collect($data['modules'])->where('allowed', true)->pluck('key')->all();
-            $expected = ['dashboard', 'patients', 'appointments', 'doctors', 'consultations', 'prescriptions', 'pharmacy', 'billing', 'reports', 'staff', 'support', 'settings'];
+            $expected = ['dashboard', 'patients', 'appointments', 'doctors', 'consultations', 'prescriptions', 'laboratory', 'pharmacy', 'billing', 'reports', 'staff', 'support', 'settings'];
             if ($slug === 'dental') array_unshift($expected, 'dental');
             $this->assertSame($expected, $allowed);
             $this->getJson('/api/v1/clinic/prescriptions')->assertOk();
@@ -48,10 +48,10 @@ class BusinessModuleAccessTest extends TestCase
             $this->workspace($slug);
             $data = $this->getJson('/api/v1/clinic/context')->assertOk()->assertJsonPath('data.labels.customer', $label)->assertJsonPath('data.business_profile.settings_label', $settings)->json('data');
             $this->assertSame($slug==='beauty-salon'?['dashboard','appointments','billing','reports','staff','support','settings']:['dashboard', 'billing', 'reports', 'staff', 'support', 'settings'], collect($data['modules'])->where('allowed', true)->pluck('key')->all());
-            foreach (['patients', 'appointments', 'doctors', 'consultations', 'prescriptions', 'pharmacy'] as $module) {
+            foreach (['patients', 'appointments', 'doctors', 'consultations', 'prescriptions', 'laboratory', 'pharmacy'] as $module) {
                 $this->getJson('/api/v1/clinic/modules/'.$module)->assertForbidden()->assertJsonPath('code', 'BUSINESS_MODULE_UNAVAILABLE');
             }
-            foreach (['prescriptions', 'doctors', 'patients', 'appointments', 'reports/clinical', 'reports/prescriptions'] as $path) {
+            foreach (['prescriptions', 'laboratory/orders', 'doctors', 'patients', 'appointments', 'reports/clinical', 'reports/prescriptions'] as $path) {
                 $this->getJson('/api/v1/clinic/'.$path)->assertForbidden()->assertJsonPath('code', 'BUSINESS_MODULE_UNAVAILABLE');
             }
             $sections = $this->getJson('/api/v1/clinic/settings')->assertOk()->json('data.sections');

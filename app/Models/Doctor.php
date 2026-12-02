@@ -14,4 +14,5 @@ class Doctor extends Model {
     public function user() { return $this->belongsTo(User::class); }
     public function getFullNameAttribute(): string { return implode(' ', array_filter([$this->first_name, $this->middle_name, $this->last_name])); }
     public function prescriptions() { return $this->hasMany(Prescription::class); }
+    public function labOrders() { return $this->hasMany(LabOrder::class); }
 }
