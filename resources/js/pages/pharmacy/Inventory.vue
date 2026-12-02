@@ -2,6 +2,7 @@
 import { computed, onUnmounted, reactive, ref, watch } from 'vue';
 import { pharmacyService } from '../../services/pharmacy';
 import { useClinicContextStore } from '../../stores/clinicContext';
+import AppIcon from '../../components/ui/AppIcon.vue';
 import FormErrors from '../../components/ui/FormErrors.vue';
 
 const context = useClinicContextStore();
@@ -35,6 +36,33 @@ const adjustBatch = ref(null);
 const adjustForm = reactive({ movement_type: 'adjustment_in', quantity: '', reason: '' });
 
 let generation = 0;
+
+const activePageData = computed(() => {
+    if (section.value === 'medications') return medications.value;
+    if (section.value === 'batches') return batches.value;
+    return movements.value;
+});
+
+const paginationNoun = computed(() => {
+    if (section.value === 'medications') return 'medicines';
+    if (section.value === 'batches') return 'batches';
+    return 'movements';
+});
+
+function medVisualKind(med) {
+    const form = String(med?.dosage_form || '').toLowerCase();
+    if (form.includes('capsule')) return 'capsule';
+    if (form.includes('inhaler') || form.includes('spray')) return 'inhaler';
+    if (form.includes('syrup') || form.includes('liquid') || form.includes('solution')) return 'bottle';
+    return 'tablet';
+}
+
+function batchStatusClass(status) {
+    const normalized = String(status || '').toLowerCase();
+    if (normalized === 'active' || normalized === 'available') return 'is-ok';
+    if (normalized === 'quarantined' || normalized === 'expired') return 'is-low';
+    return 'is-muted';
+}
 
 async function load(page = 1) {
     const token = ++generation;
@@ -177,128 +205,235 @@ onUnmounted(() => { ++generation; });
 </script>
 
 <template>
-    <div>
-        <p v-if="notice" class="clinic-trial mb-4" role="status">
-            {{ notice }}
-            <button type="button" class="ml-auto" aria-label="Dismiss notification" @click="notice = ''">×</button>
+    <div class="inv-page">
+        <p v-if="notice" class="clinic-trial" role="status">
+            <span>{{ notice }}</span>
+            <button type="button" class="ml-auto font-bold px-2" aria-label="Dismiss notification" @click="notice = ''">×</button>
         </p>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div class="flex flex-wrap gap-2">
-                <button type="button" :class="section === 'medications' ? 'btn' : 'btn-secondary'" @click="switchSection('medications')">Medicine Catalog</button>
-                <button type="button" :class="section === 'batches' ? 'btn' : 'btn-secondary'" @click="switchSection('batches')">Batches (FEFO)</button>
-                <button type="button" :class="section === 'movements' ? 'btn' : 'btn-secondary'" @click="switchSection('movements')">Stock Ledger</button>
+        <!-- Sub-navigation & Primary Actions -->
+        <div class="inv-toolbar">
+            <div class="inv-subtabs" role="tablist" aria-label="Inventory views">
+                <button type="button" class="inv-subtab" :class="{ 'is-active': section === 'medications' }" @click="switchSection('medications')">Medicine Catalog</button>
+                <button type="button" class="inv-subtab" :class="{ 'is-active': section === 'batches' }" @click="switchSection('batches')">Batches (FEFO)</button>
+                <button type="button" class="inv-subtab" :class="{ 'is-active': section === 'movements' }" @click="switchSection('movements')">Stock Ledger</button>
             </div>
-            <div class="flex flex-wrap gap-2">
-                <button v-if="context.can('pharmacy.inventory.manage')" type="button" class="btn-secondary" @click="openAddBatch()">+ Add Batch Stock</button>
-                <button v-if="context.can('pharmacy.inventory.manage')" type="button" class="btn" @click="openMed()">+ Add Medicine</button>
+            <div class="inv-actions">
+                <button v-if="context.can('pharmacy.inventory.manage')" type="button" class="inv-btn-outline" @click="openAddBatch()">+ Add Batch Stock</button>
+                <button v-if="context.can('pharmacy.inventory.manage')" type="button" class="inv-btn-primary" @click="openMed()">+ Add Medicine</button>
             </div>
         </div>
 
-        <form v-if="section !== 'movements'" class="clinic-panel patient-filters mb-5" @submit.prevent="load(1)">
-            <input v-model="search" class="filter-input" type="search" placeholder="Search medicine, generic, SKU, barcode or batch..." />
-            <button class="btn-secondary" type="submit">Search</button>
+        <!-- Search Bar Card -->
+        <form v-if="section !== 'movements'" class="inv-search-card" @submit.prevent="load(1)">
+            <div class="inv-search-wrap">
+                <AppIcon name="search" :size="16" class="inv-search-icon" />
+                <input
+                    v-model="search"
+                    class="inv-search-input"
+                    type="search"
+                    placeholder="Search medicine, generic, SKU, barcode or batch..."
+                    aria-label="Search inventory"
+                />
+            </div>
+            <button class="inv-search-btn" type="submit">Search</button>
         </form>
 
         <FormErrors :error="error" />
 
-        <section class="clinic-panel overflow-x-auto">
-            <p v-if="busy" class="p-6" role="status">Loading pharmacy inventory…</p>
+        <!-- Data Table Card -->
+        <section class="inv-table-card">
+            <p v-if="busy" class="inv-loading" role="status">Loading pharmacy inventory…</p>
 
             <template v-else-if="section === 'medications' && medications">
-                <table class="w-full text-left text-sm">
-                    <thead>
-                        <tr>
-                            <th class="p-4">Medicine</th>
-                            <th class="p-4">SKU / Unit</th>
-                            <th class="p-4">Branch Stock</th>
-                            <th class="p-4">Selling Price</th>
-                            <th class="p-4">Nearest Expiry</th>
-                            <th class="p-4">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="med in medications.data" :key="med.id" class="border-t border-slate-200">
-                            <td class="p-4">
-                                <strong>{{ med.name }}</strong>
-                                <div class="text-xs text-slate-500">{{ [med.generic_name, med.strength, med.dosage_form].filter(Boolean).join(' · ') || 'No specs' }}</div>
-                            </td>
-                            <td class="p-4">{{ med.sku || '—' }} / {{ med.unit }}</td>
-                            <td class="p-4">
-                                <span :class="med.low_stock ? 'font-bold text-rose-700' : 'font-semibold'">{{ med.branch_stock }}</span>
-                                <span class="text-xs text-slate-500"> (Min {{ med.effective_reorder_level }})</span>
-                            </td>
-                            <td class="p-4">{{ med.default_selling_price !== null ? `${currency} ${Number(med.default_selling_price).toFixed(2)}` : '—' }}</td>
-                            <td class="p-4">{{ med.nearest_expiry || '—' }}</td>
-                            <td class="p-4">
-                                <div class="flex flex-wrap gap-2">
-                                    <button v-if="context.can('pharmacy.inventory.manage')" class="btn-secondary" type="button" @click="openMed(med)">Edit</button>
-                                    <button v-if="context.can('pharmacy.inventory.manage')" class="btn-secondary" type="button" @click="openAddBatch(med.id)">+ Batch</button>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr v-if="!medications.data.length"><td colspan="6" class="p-6 text-slate-500">No medications found.</td></tr>
-                    </tbody>
-                </table>
+                <div class="inv-table-scroll">
+                    <table class="inv-table">
+                        <thead>
+                            <tr>
+                                <th><span class="inv-th"><AppIcon name="pill" :size="15" />Medicine</span></th>
+                                <th><span class="inv-th"><AppIcon name="box" :size="15" />SKU / Unit</span></th>
+                                <th><span class="inv-th"><AppIcon name="layers" :size="15" />Branch Stock</span></th>
+                                <th><span class="inv-th"><AppIcon name="tag" :size="15" />Selling Price</span></th>
+                                <th><span class="inv-th"><AppIcon name="calendar" :size="15" />Nearest Expiry</span></th>
+                                <th class="inv-col-right"><span class="inv-th inv-th-right"><AppIcon name="settings" :size="15" />Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="med in medications.data" :key="med.id">
+                                <td>
+                                    <div class="inv-med-cell">
+                                        <span class="inv-med-avatar" aria-hidden="true">
+                                            <svg v-if="medVisualKind(med) === 'capsule'" width="22" height="22" viewBox="0 0 24 24" fill="none">
+                                                <g transform="rotate(-35 12 12)">
+                                                    <rect x="4" y="8" width="8" height="8" rx="4" fill="#ef4444" />
+                                                    <rect x="10" y="8" width="10" height="8" rx="4" fill="#facc15" />
+                                                    <rect x="4" y="8" width="16" height="8" rx="4" stroke="#d97706" stroke-opacity="0.25" />
+                                                </g>
+                                            </svg>
+                                            <svg v-else-if="medVisualKind(med) === 'inhaler'" width="22" height="22" viewBox="0 0 24 24" fill="none">
+                                                <path d="M9 4h6v10l4 2v4H8v-5l1-1V4Z" fill="#0284c7" />
+                                                <path d="M10 3h4v3h-4V3Z" fill="#38bdf8" />
+                                            </svg>
+                                            <svg v-else-if="medVisualKind(med) === 'bottle'" width="22" height="22" viewBox="0 0 24 24" fill="none">
+                                                <rect x="9" y="3" width="6" height="3" rx="1" fill="#059669" />
+                                                <rect x="7" y="7" width="10" height="14" rx="3" fill="#d1fae5" stroke="#059669" stroke-width="1.5" />
+                                            </svg>
+                                            <svg v-else width="22" height="22" viewBox="0 0 24 24" fill="none">
+                                                <ellipse cx="12" cy="12" rx="8" ry="6" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.2" />
+                                                <path d="M7 12h10" stroke="#94a3b8" stroke-width="1.2" stroke-linecap="round" />
+                                            </svg>
+                                        </span>
+                                        <div class="inv-med-info">
+                                            <div class="inv-med-title">
+                                                <strong>{{ med.name }}</strong>
+                                                <span v-if="med.is_controlled" class="inv-rx-badge">Rx Controlled</span>
+                                            </div>
+                                            <div class="inv-med-meta">{{ [med.generic_name, med.strength, med.dosage_form].filter(Boolean).join(' · ') || 'No specs' }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="inv-sku-cell">{{ med.sku || '—' }} / {{ med.unit }}</td>
+                                <td>
+                                    <div class="inv-stock-wrap">
+                                        <span class="inv-stock-pill" :class="med.low_stock ? 'is-low' : 'is-ok'">{{ med.branch_stock }}</span>
+                                        <span class="inv-min-pill" :class="med.low_stock ? 'is-low' : 'is-ok'">(Min {{ med.effective_reorder_level }})</span>
+                                    </div>
+                                </td>
+                                <td class="inv-price-cell">{{ med.default_selling_price !== null ? `${currency} ${Number(med.default_selling_price).toFixed(2)}` : '—' }}</td>
+                                <td class="inv-date-cell">{{ med.nearest_expiry || '—' }}</td>
+                                <td class="inv-col-right">
+                                    <div class="inv-row-actions">
+                                        <button v-if="context.can('pharmacy.inventory.manage')" class="inv-row-btn" type="button" @click="openMed(med)">
+                                            <AppIcon name="edit" :size="14" />
+                                            <span>Edit</span>
+                                        </button>
+                                        <button v-if="context.can('pharmacy.inventory.manage')" class="inv-row-btn" type="button" @click="openAddBatch(med.id)">
+                                            <AppIcon name="box" :size="14" />
+                                            <span>+ Batch</span>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr v-if="!medications.data.length">
+                                <td colspan="6" class="inv-empty">No medications found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </template>
 
             <template v-else-if="section === 'batches' && batches">
-                <table class="w-full text-left text-sm">
-                    <thead>
-                        <tr>
-                            <th class="p-4">Medicine</th>
-                            <th class="p-4">Batch</th>
-                            <th class="p-4">Expiry</th>
-                            <th class="p-4">On Hand</th>
-                            <th class="p-4">Cost / Price</th>
-                            <th class="p-4">Status</th>
-                            <th class="p-4">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="b in batches.data" :key="b.id" class="border-t border-slate-200">
-                            <td class="p-4 font-semibold">{{ b.medication?.name }}</td>
-                            <td class="p-4">{{ b.batch_number || 'No batch' }}</td>
-                            <td class="p-4">{{ b.expiry_date?.slice(0, 10) || '—' }}</td>
-                            <td class="p-4 font-semibold">{{ b.quantity_on_hand }} / {{ b.quantity_received }}</td>
-                            <td class="p-4">{{ currency }} {{ Number(b.unit_cost).toFixed(2) }} / {{ b.selling_price !== null ? Number(b.selling_price).toFixed(2) : '—' }}</td>
-                            <td class="p-4 capitalize">{{ b.status }}</td>
-                            <td class="p-4">
-                                <button v-if="context.can('pharmacy.batches.adjust')" class="btn-secondary" type="button" @click="openAdjust(b)">Adjust</button>
-                            </td>
-                        </tr>
-                        <tr v-if="!batches.data.length"><td colspan="7" class="p-6 text-slate-500">No batches recorded in this branch.</td></tr>
-                    </tbody>
-                </table>
+                <div class="inv-table-scroll">
+                    <table class="inv-table">
+                        <thead>
+                            <tr>
+                                <th><span class="inv-th"><AppIcon name="pill" :size="15" />Medicine</span></th>
+                                <th><span class="inv-th"><AppIcon name="box" :size="15" />Batch</span></th>
+                                <th><span class="inv-th"><AppIcon name="calendar" :size="15" />Expiry</span></th>
+                                <th><span class="inv-th"><AppIcon name="layers" :size="15" />On Hand</span></th>
+                                <th><span class="inv-th"><AppIcon name="tag" :size="15" />Cost / Price</span></th>
+                                <th><span class="inv-th"><AppIcon name="info" :size="15" />Status</span></th>
+                                <th class="inv-col-right"><span class="inv-th inv-th-right"><AppIcon name="settings" :size="15" />Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="b in batches.data" :key="b.id">
+                                <td class="font-semibold text-slate-900">{{ b.medication?.name }}</td>
+                                <td class="inv-sku-cell">{{ b.batch_number || 'No batch' }}</td>
+                                <td class="inv-date-cell">{{ b.expiry_date?.slice(0, 10) || '—' }}</td>
+                                <td>
+                                    <span class="inv-stock-pill is-ok">{{ b.quantity_on_hand }} / {{ b.quantity_received }}</span>
+                                </td>
+                                <td class="inv-price-cell">{{ currency }} {{ Number(b.unit_cost).toFixed(2) }} / {{ b.selling_price !== null ? Number(b.selling_price).toFixed(2) : '—' }}</td>
+                                <td>
+                                    <span class="inv-status-pill" :class="batchStatusClass(b.status)">{{ b.status }}</span>
+                                </td>
+                                <td class="inv-col-right">
+                                    <div class="inv-row-actions">
+                                        <button v-if="context.can('pharmacy.batches.adjust')" class="inv-row-btn" type="button" @click="openAdjust(b)">
+                                            <AppIcon name="edit" :size="14" />
+                                            <span>Adjust</span>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr v-if="!batches.data.length">
+                                <td colspan="7" class="inv-empty">No batches recorded in this branch.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </template>
 
             <template v-else-if="section === 'movements' && movements">
-                <table class="w-full text-left text-sm">
-                    <thead>
-                        <tr>
-                            <th class="p-4">Date</th>
-                            <th class="p-4">Medicine</th>
-                            <th class="p-4">Batch</th>
-                            <th class="p-4">Type</th>
-                            <th class="p-4">Delta</th>
-                            <th class="p-4">Balance After</th>
-                            <th class="p-4">Reason</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="m in movements.data" :key="m.id" class="border-t border-slate-200">
-                            <td class="p-4">{{ m.created_at?.slice(0, 16).replace('T', ' ') }}</td>
-                            <td class="p-4 font-semibold">{{ m.medication?.name }}</td>
-                            <td class="p-4">{{ m.batch?.batch_number || '—' }}</td>
-                            <td class="p-4 capitalize">{{ m.movement_type.replace('_', ' ') }}</td>
-                            <td class="p-4" :class="Number(m.quantity_delta) < 0 ? 'text-rose-700' : 'text-emerald-700'">{{ m.quantity_delta }}</td>
-                            <td class="p-4">{{ m.balance_after }}</td>
-                            <td class="p-4">{{ m.reason || '—' }}</td>
-                        </tr>
-                        <tr v-if="!movements.data.length"><td colspan="7" class="p-6 text-slate-500">No stock movements yet.</td></tr>
-                    </tbody>
-                </table>
+                <div class="inv-table-scroll">
+                    <table class="inv-table">
+                        <thead>
+                            <tr>
+                                <th><span class="inv-th"><AppIcon name="calendar" :size="15" />Date</span></th>
+                                <th><span class="inv-th"><AppIcon name="pill" :size="15" />Medicine</span></th>
+                                <th><span class="inv-th"><AppIcon name="box" :size="15" />Batch</span></th>
+                                <th><span class="inv-th"><AppIcon name="layers" :size="15" />Type</span></th>
+                                <th><span class="inv-th"><AppIcon name="activity" :size="15" />Delta</span></th>
+                                <th><span class="inv-th"><AppIcon name="check" :size="15" />Balance After</span></th>
+                                <th><span class="inv-th"><AppIcon name="info" :size="15" />Reason</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="m in movements.data" :key="m.id">
+                                <td class="inv-date-cell">{{ m.created_at?.slice(0, 16).replace('T', ' ') }}</td>
+                                <td class="font-semibold text-slate-900">{{ m.medication?.name }}</td>
+                                <td class="inv-sku-cell">{{ m.batch?.batch_number || '—' }}</td>
+                                <td class="capitalize text-slate-700">{{ m.movement_type.replace('_', ' ') }}</td>
+                                <td>
+                                    <span class="inv-stock-pill" :class="Number(m.quantity_delta) < 0 ? 'is-low' : 'is-ok'">
+                                        {{ Number(m.quantity_delta) > 0 ? `+${m.quantity_delta}` : m.quantity_delta }}
+                                    </span>
+                                </td>
+                                <td class="inv-price-cell">{{ m.balance_after }}</td>
+                                <td class="text-slate-600">{{ m.reason || '—' }}</td>
+                            </tr>
+                            <tr v-if="!movements.data.length">
+                                <td colspan="7" class="inv-empty">No stock movements yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </template>
+
+            <!-- Footer Summary & Pagination -->
+            <footer v-if="!busy && activePageData && activePageData.total !== undefined" class="inv-table-footer">
+                <span class="inv-showing">
+                    Showing {{ activePageData.from || 0 }}–{{ activePageData.to || 0 }} of {{ activePageData.total }} {{ paginationNoun }}
+                </span>
+                <div v-if="activePageData.last_page > 0" class="inv-pagination">
+                    <button
+                        type="button"
+                        class="inv-page-btn"
+                        aria-label="Previous page"
+                        :disabled="activePageData.current_page <= 1"
+                        @click="load(activePageData.current_page - 1)"
+                    >
+                        <AppIcon name="chevronLeft" :size="15" />
+                    </button>
+                    <button
+                        type="button"
+                        class="inv-page-btn is-current"
+                        :aria-current="'page'"
+                    >
+                        {{ activePageData.current_page }}
+                    </button>
+                    <button
+                        type="button"
+                        class="inv-page-btn"
+                        aria-label="Next page"
+                        :disabled="activePageData.current_page >= activePageData.last_page"
+                        @click="load(activePageData.current_page + 1)"
+                    >
+                        <AppIcon name="chevronRight" :size="15" />
+                    </button>
+                </div>
+            </footer>
         </section>
 
         <!-- Medicine Modal -->
@@ -380,3 +515,472 @@ onUnmounted(() => { ++generation; });
         </div>
     </div>
 </template>
+
+<style scoped>
+.inv-page {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.inv-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.inv-subtabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.inv-subtab {
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: 1px solid #d5e5dd;
+    background: #ffffff;
+    color: #1e3a2f;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgba(6, 78, 59, 0.04);
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.inv-subtab:hover {
+    background: #f2fbf7;
+    border-color: #6ee7b7;
+}
+
+.inv-subtab.is-active {
+    background: linear-gradient(135deg, #065f46, #047857);
+    border-color: #047857;
+    color: #ffffff;
+    box-shadow: 0 4px 12px -3px rgba(5, 122, 85, 0.35);
+}
+
+.inv-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.inv-btn-outline {
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: 1px solid #d5e5dd;
+    background: #ffffff;
+    color: #065f46;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgba(6, 78, 59, 0.05);
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.inv-btn-outline:hover {
+    background: #ecfdf5;
+    border-color: #10b981;
+}
+
+.inv-btn-primary {
+    padding: 8px 18px;
+    border-radius: 10px;
+    border: 1px solid #047857;
+    background: linear-gradient(135deg, #065f46, #057a55);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px -3px rgba(5, 122, 85, 0.38);
+    transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.inv-btn-primary:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+}
+
+/* Search Bar Card */
+.inv-search-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: #ffffff;
+    border: 1px solid #d5e5dd;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px -4px rgba(6, 78, 59, 0.06);
+}
+
+.inv-search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.inv-search-icon {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #789589;
+    pointer-events: none;
+}
+
+.inv-search-input {
+    width: 100%;
+    height: 40px;
+    padding: 0 14px 0 38px;
+    border-radius: 10px;
+    border: 1px solid #d5e5dd;
+    background: #f9fcfa;
+    color: #0f241d;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.inv-search-input:focus {
+    background: #ffffff;
+    border-color: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+}
+
+.inv-search-btn {
+    height: 40px;
+    padding: 0 20px;
+    border-radius: 10px;
+    background: #057a55;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    flex-shrink: 0;
+    transition: background 0.15s ease;
+}
+
+.inv-search-btn:hover {
+    background: #046c4e;
+}
+
+/* Table Card */
+.inv-table-card {
+    background: #ffffff;
+    border: 1px solid #d5e5dd;
+    border-radius: 16px;
+    box-shadow: 0 6px 24px -6px rgba(6, 78, 59, 0.08);
+    overflow: hidden;
+}
+
+.inv-loading {
+    padding: 24px 20px;
+    font-size: 13.5px;
+    color: #5c7c70;
+}
+
+.inv-table-scroll {
+    overflow-x: auto;
+}
+
+.inv-table {
+    width: 100%;
+    min-width: 780px;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 13px;
+}
+
+.inv-table thead th {
+    background: #e7f6ee;
+    border-bottom: 1px solid #d2ebde;
+    padding: 13px 16px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #0f241d;
+    white-space: nowrap;
+}
+
+.inv-th {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.inv-th svg {
+    color: #057a55;
+    flex-shrink: 0;
+}
+
+.inv-th-right {
+    justify-content: flex-end;
+}
+
+.inv-col-right {
+    text-align: right;
+}
+
+.inv-table tbody tr {
+    border-top: 1px solid #edf4f0;
+    transition: background 0.12s ease;
+}
+
+.inv-table tbody tr:hover {
+    background: #f7fcfa;
+}
+
+.inv-table tbody td {
+    padding: 12px 16px;
+    vertical-align: middle;
+}
+
+.inv-med-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 220px;
+}
+
+.inv-med-avatar {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #f4f8f6;
+    flex-shrink: 0;
+}
+
+.inv-med-info {
+    min-width: 0;
+}
+
+.inv-med-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.inv-med-title strong {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f241d;
+}
+
+.inv-rx-badge {
+    display: inline-flex;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: #ffe4e6;
+    color: #be123c;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+.inv-med-meta {
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: #6b877c;
+}
+
+.inv-sku-cell {
+    font-size: 12.5px;
+    color: #37574c;
+    white-space: nowrap;
+}
+
+.inv-stock-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.inv-stock-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    padding: 3px 11px;
+    border-radius: 9999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.inv-stock-pill.is-ok {
+    background: #dcfce7;
+    color: #065f46;
+}
+
+.inv-stock-pill.is-low {
+    background: #ffe4e6;
+    color: #be123c;
+}
+
+.inv-min-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.inv-min-pill.is-ok {
+    background: #ecfbf3;
+    color: #057a55;
+}
+
+.inv-min-pill.is-low {
+    background: #fff1f2;
+    color: #be123c;
+}
+
+.inv-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.inv-status-pill.is-ok {
+    background: #dcfce7;
+    color: #065f46;
+}
+
+.inv-status-pill.is-low {
+    background: #ffe4e6;
+    color: #be123c;
+}
+
+.inv-status-pill.is-muted {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.inv-price-cell {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f241d;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.inv-date-cell {
+    font-size: 12.5px;
+    color: #37574c;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.inv-row-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.inv-row-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 9999px;
+    border: 1px solid #d5e5dd;
+    background: #ffffff;
+    color: #1e3a2f;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.inv-row-btn svg {
+    color: #057a55;
+}
+
+.inv-row-btn:hover {
+    border-color: #10b981;
+    background: #ecfdf5;
+    color: #065f46;
+}
+
+.inv-empty {
+    padding: 30px 18px;
+    text-align: center;
+    color: #6b877c;
+}
+
+/* Footer & Pagination */
+.inv-table-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 18px;
+    border-top: 1px solid #e7f1ec;
+    background: #fbfdfc;
+}
+
+.inv-showing {
+    font-size: 12.5px;
+    color: #5c7c70;
+    font-weight: 500;
+}
+
+.inv-pagination {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.inv-page-btn {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid #d5e5dd;
+    background: #ffffff;
+    color: #37574c;
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.inv-page-btn:hover:not(:disabled):not(.is-current) {
+    background: #ecfdf5;
+    border-color: #10b981;
+    color: #065f46;
+}
+
+.inv-page-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.inv-page-btn.is-current {
+    background: #057a55;
+    border-color: #057a55;
+    color: #ffffff;
+}
+
+@media (max-width: 600px) {
+    .inv-search-card {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .inv-search-btn {
+        width: 100%;
+    }
+}
+</style>
