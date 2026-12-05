@@ -28,6 +28,7 @@ const saving = ref(false);
 const editingId = ref(null);
 const currentTab = ref('list');
 const formSection = ref('all');
+const showAdvancedPermissions = ref(false);
 const staffFormEl = ref(null);
 
 const staffForm = reactive({
@@ -59,17 +60,48 @@ const hasWildcard = computed(() => effectivePermissions.value.includes('*'));
 const permissionGroups = computed(() => {
     const o = store.options || {};
     return [
+        { key: 'patient', title: 'Patient Permissions', icon: 'patient', items: o.patient_permissions || [] },
+        { key: 'appointment', title: 'Appointment Permissions', icon: 'calendar', items: o.appointment_permissions || [] },
+        { key: 'doctor', title: 'Doctor Permissions', icon: 'doctor', items: o.doctor_permissions || [] },
+        { key: 'consultation', title: 'Consultation Permissions', icon: 'activity', items: o.consultation_permissions || [] },
+        { key: 'prescription', title: 'Prescription Permissions', icon: 'audit', items: o.prescription_permissions || [] },
         { key: 'dental', title: 'Dental Permissions', icon: 'dental', items: o.dental_permissions || [] },
         { key: 'laboratory', title: 'Laboratory Permissions', icon: 'flask', items: o.laboratory_permissions || [] },
         { key: 'pharmacy', title: 'Pharmacy Permissions', icon: 'pill', items: o.pharmacy_permissions || [] },
-        { key: 'billing', title: 'Billing Permissions', icon: 'payment', items: o.billing_permissions || [] },
-        { key: 'whatsapp', title: 'WhatsApp Permissions', icon: 'support', items: o.whatsapp_permissions || [] },
         { key: 'salon', title: 'Salon Permissions', icon: 'salon', items: o.salon_permissions || [] },
+        { key: 'billing', title: 'Billing Permissions', icon: 'payment', items: o.billing_permissions || [] },
+        { key: 'report', title: 'Reports Permissions', icon: 'reports', items: o.report_permissions || [] },
+        { key: 'whatsapp', title: 'WhatsApp Permissions', icon: 'support', items: o.whatsapp_permissions || [] },
+    ].filter(group => group.items.length > 0);
+});
+
+const advancedPermissionGroups = computed(() => {
+    const o = store.options || {};
+    return [
+        { key: 'staff', title: 'Users / Staff Management', icon: 'members', items: o.staff_permissions || [] },
+        { key: 'settings', title: 'Clinic Settings', icon: 'settings', items: o.settings_permissions || [] },
+        { key: 'support', title: 'Help & Support Tickets', icon: 'support', items: o.support_permissions || [] },
     ].filter(group => group.items.length > 0);
 });
 
 function isPermissionChecked(permission) {
     return hasWildcard.value || effectivePermissions.value.includes(permission);
+}
+
+function groupCheckedCount(items) {
+    return items.filter(permission => isPermissionChecked(permission)).length;
+}
+
+function togglePermissionGroup(items, selectAll) {
+    if (hasWildcard.value) return;
+    const current = staffForm.permissions.length ? [...staffForm.permissions] : [...roleDefaults.value];
+    staffForm.permissions = selectAll
+        ? [...new Set([...current, ...items])]
+        : current.filter(value => !items.includes(value));
+}
+
+function resetPermissionsToRoleDefault() {
+    staffForm.permissions = [];
 }
 
 function togglePermission(permission, checked) {
@@ -80,6 +112,13 @@ function togglePermission(permission, checked) {
 }
 
 function formatPermissionLabel(permission) {
+    if (permission.startsWith('clinic_settings.')) {
+        return permission
+            .replace('clinic_settings.', '')
+            .replaceAll('.', ' ')
+            .replaceAll('_', ' ')
+            .replace(/\b\w/g, char => char.toUpperCase());
+    }
     const parts = permission.split('.');
     const tail = parts.length > 1 ? parts.slice(1).join(' ') : permission;
     return tail
@@ -110,6 +149,7 @@ function openCreateForm() {
     resetForm();
     error.value = null;
     formSection.value = 'all';
+    showAdvancedPermissions.value = false;
     currentTab.value = 'form';
 }
 
@@ -117,6 +157,7 @@ function closeForm() {
     resetForm();
     error.value = null;
     formSection.value = 'all';
+    showAdvancedPermissions.value = false;
     currentTab.value = 'list';
 }
 
@@ -139,6 +180,8 @@ function populateForm(member) {
     });
     error.value = null;
     formSection.value = 'all';
+    showAdvancedPermissions.value = !staffForm.permissions.includes('*')
+        && staffForm.permissions.some(p => p.startsWith('staff.') || p.startsWith('clinic_settings.'));
     currentTab.value = 'form';
 }
 
@@ -497,14 +540,24 @@ onMounted(initialize);
                 </div>
 
                 <div
-                    v-if="permissionGroups.length"
+                    v-if="permissionGroups.length || advancedPermissionGroups.length"
                     v-show="formSection === 'all' || formSection === 'permissions'"
                     class="staff-form-section staff-divider-top"
                 >
                     <div class="staff-section-head">
                         <AppIcon name="roles" :size="18" class="text-emerald-700" />
-                        <h3>Permissions</h3>
-                        <span v-if="hasWildcard" class="staff-wildcard-pill">Full Access (*) via {{ staffForm.role }}</span>
+                        <h3>Role &amp; Operational Permissions</h3>
+                        <div class="ml-auto flex items-center gap-2 flex-wrap">
+                            <span v-if="hasWildcard" class="staff-wildcard-pill">Full Access (*) via {{ staffForm.role }}</span>
+                            <button
+                                v-else-if="staffForm.permissions.length"
+                                type="button"
+                                class="staff-mini-btn"
+                                @click="resetPermissionsToRoleDefault"
+                            >
+                                Reset to {{ staffForm.role }} defaults
+                            </button>
+                        </div>
                     </div>
 
                     <div class="staff-permissions-grid">
@@ -513,6 +566,17 @@ onMounted(initialize);
                                 <AppIcon :name="group.icon" :size="16" class="text-emerald-700" />
                                 <span>{{ group.title }}</span>
                             </legend>
+                            <div class="staff-perm-meta">
+                                <span class="staff-perm-count">{{ groupCheckedCount(group.items) }} / {{ group.items.length }}</span>
+                                <button
+                                    v-if="!hasWildcard"
+                                    type="button"
+                                    class="staff-mini-link"
+                                    @click="togglePermissionGroup(group.items, groupCheckedCount(group.items) < group.items.length)"
+                                >
+                                    {{ groupCheckedCount(group.items) < group.items.length ? 'Select all' : 'Clear' }}
+                                </button>
+                            </div>
                             <div class="staff-perm-items">
                                 <label
                                     v-for="permission in group.items"
@@ -531,8 +595,61 @@ onMounted(initialize);
                             </div>
                         </fieldset>
                     </div>
+
+                    <div v-if="advancedPermissionGroups.length" class="staff-advanced-box mt-5">
+                        <div class="staff-advanced-header">
+                            <div>
+                                <strong>Advanced / Admin Permissions (Staff, Settings &amp; Clinic Support)</strong>
+                                <p>Sensitive permissions for managing clinic users, system settings, and clinic-wide support tickets.</p>
+                            </div>
+                            <button
+                                type="button"
+                                class="staff-mini-btn"
+                                @click="showAdvancedPermissions = !showAdvancedPermissions"
+                            >
+                                {{ showAdvancedPermissions ? 'Hide Advanced Permissions' : 'Show Advanced Permissions' }}
+                            </button>
+                        </div>
+
+                        <div v-if="showAdvancedPermissions" class="staff-permissions-grid mt-4">
+                            <fieldset v-for="group in advancedPermissionGroups" :key="group.key" class="staff-perm-card is-advanced">
+                                <legend class="staff-perm-legend">
+                                    <AppIcon :name="group.icon" :size="16" class="text-amber-700" />
+                                    <span>{{ group.title }}</span>
+                                </legend>
+                                <div class="staff-perm-meta">
+                                    <span class="staff-perm-count">{{ groupCheckedCount(group.items) }} / {{ group.items.length }}</span>
+                                    <button
+                                        v-if="!hasWildcard"
+                                        type="button"
+                                        class="staff-mini-link"
+                                        @click="togglePermissionGroup(group.items, groupCheckedCount(group.items) < group.items.length)"
+                                    >
+                                        {{ groupCheckedCount(group.items) < group.items.length ? 'Select all' : 'Clear' }}
+                                    </button>
+                                </div>
+                                <div class="staff-perm-items">
+                                    <label
+                                        v-for="permission in group.items"
+                                        :key="permission"
+                                        class="staff-perm-check"
+                                        :class="{ 'is-checked': isPermissionChecked(permission), 'is-disabled': hasWildcard }"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            :disabled="hasWildcard"
+                                            :checked="isPermissionChecked(permission)"
+                                            @change="togglePermission(permission, $event.target.checked)"
+                                        />
+                                        <span>{{ formatPermissionLabel(permission) }}</span>
+                                    </label>
+                                </div>
+                            </fieldset>
+                        </div>
+                    </div>
+
                     <p class="text-xs text-slate-500 mt-3">
-                        Custom selections override role defaults. Existing selected permissions are preserved.
+                        Selecting a Role automatically applies its default permissions. Custom selections override role defaults.
                     </p>
                 </div>
 
@@ -1048,8 +1165,72 @@ onMounted(initialize);
 .staff-perm-card {
     border: 1px solid #e2e8f0;
     border-radius: 10px;
-    padding: 14px 16px;
+    padding: 12px 16px 14px;
     background: #fcfdfd;
+}
+.staff-perm-card.is-advanced {
+    border-color: #fde68a;
+    background: #fffdf7;
+}
+.staff-perm-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 2px 0 8px;
+}
+.staff-perm-count {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #64748b;
+}
+.staff-mini-link {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #067a56;
+    cursor: pointer;
+}
+.staff-mini-link:hover {
+    text-decoration: underline;
+}
+.staff-mini-btn {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    padding: 5px 11px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.staff-mini-btn:hover {
+    background: #f1f5f9;
+}
+.staff-advanced-box {
+    border: 1px solid #fde68a;
+    background: #fffbeb;
+    border-radius: 12px;
+    padding: 14px 16px;
+}
+.staff-advanced-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.staff-advanced-header strong {
+    display: block;
+    font-size: 13.5px;
+    color: #92400e;
+}
+.staff-advanced-header p {
+    font-size: 12px;
+    color: #b45309;
+    margin: 2px 0 0;
 }
 .staff-perm-legend {
     display: inline-flex;

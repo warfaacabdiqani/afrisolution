@@ -131,4 +131,22 @@ class ClinicStaffBranchFilterTest extends TestCase
             ->assertOk()
             ->assertJsonPath('meta.total', 3);
     }
+
+    public function test_staff_options_exposes_operational_and_admin_permission_groups(): void
+    {
+        [$tenant, $owner] = $this->createClinic();
+        $this->selectClinic($tenant, $owner);
+
+        $res = $this->getJson('/api/v1/clinic/staff/options')->assertOk();
+        $data = $res->json('data');
+
+        $this->assertContains('patients.view', $data['patient_permissions']);
+        $this->assertContains('appointments.create', $data['appointment_permissions']);
+        $this->assertContains('doctors.view', $data['doctor_permissions']);
+        $this->assertContains('consultations.view', $data['consultation_permissions']);
+        $this->assertContains('reports.view', $data['report_permissions']);
+        $this->assertContains('staff.view', $data['staff_permissions']);
+        $this->assertContains('clinic_settings.view', $data['settings_permissions']);
+        $this->assertContains('support.tickets.view_clinic', $data['support_permissions']);
+    }
 }

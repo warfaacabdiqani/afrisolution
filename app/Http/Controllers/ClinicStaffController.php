@@ -148,12 +148,25 @@ class ClinicStaffController extends Controller
 
         return response()->json([
             'data' => [
+                'patient_permissions' => !empty($context['business_modules']['patients']) ? config('clinic.patient_permissions') : [],
+                'appointment_permissions' => !empty($context['business_modules']['clinical'])
+                    ? config('clinic.appointment_permissions')
+                    : ($context['business_type']['slug'] === 'beauty-salon'
+                        ? ['appointments.view', 'appointments.view_all', 'appointments.create', 'appointments.update', 'appointments.reschedule', 'appointments.cancel', 'appointments.check_in', 'appointments.complete']
+                        : []),
+                'doctor_permissions' => !empty($context['business_modules']['clinical']) ? config('clinic.doctor_permissions') : [],
+                'consultation_permissions' => !empty($context['business_modules']['clinical']) ? ['consultations.view', 'consultations.create', 'consultations.update'] : [],
+                'prescription_permissions' => !empty($context['business_modules']['prescriptions']) ? config('clinic.prescription_permissions') : [],
                 'billing_permissions' => !empty($context['business_modules']['billing']) ? config('clinic.billing_permissions') : [],
                 'whatsapp_permissions' => !empty($context['features']['whatsapp_notifications']) ? config('clinic.whatsapp_permissions') : [],
                 'salon_permissions' => $context['business_type']['slug'] === 'beauty-salon' ? config('clinic.salon_permissions') : [],
                 'dental_permissions' => $context['business_type']['slug'] === 'dental' ? config('clinic.dental_permissions') : [],
                 'laboratory_permissions' => !empty($context['business_modules']['clinical']) ? config('clinic.laboratory_permissions') : [],
                 'pharmacy_permissions' => !empty($context['business_modules']['pharmacy']) ? config('clinic.pharmacy_permissions') : [],
+                'report_permissions' => !empty($context['business_modules']['reports']) ? ['reports.view'] : [],
+                'staff_permissions' => !empty($context['business_modules']['staff']) ? ['staff.view', 'staff.create', 'staff.update', 'staff.activate', 'staff.deactivate', 'staff.reset_password'] : [],
+                'settings_permissions' => !empty($context['business_modules']['settings']) ? config('clinic.settings_permissions') : [],
+                'support_permissions' => !empty($context['business_modules']['support']) ? ['support.view', 'support.tickets.create', 'support.tickets.view_own', 'support.tickets.view_clinic'] : [],
                 'roles' => $roles,
                 'role_permissions' => collect(config('clinic.roles'))
                     ->map(fn (array $permissions, string $role) => [
