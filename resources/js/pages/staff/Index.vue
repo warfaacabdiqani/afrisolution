@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import FormErrors from '../../components/ui/FormErrors.vue';
 import AppIcon from '../../components/ui/AppIcon.vue';
@@ -8,10 +8,6 @@ import { useStaffStore } from '../../stores/staff';
 import { staffService } from '../../services/staff';
 
 const context = useClinicContextStore();
-function togglePermission(permission, checked) {
-    const current = staffForm.permissions.length ? staffForm.permissions : (store.options?.role_permissions?.find(item => item.role === staffForm.role)?.permissions || []);
-    staffForm.permissions = checked ? [...new Set([...current, permission])] : current.filter(value => value !== permission);
-}
 const store = useStaffStore();
 const route = useRoute();
 const router = useRouter();
@@ -31,6 +27,8 @@ const error = ref(null);
 const saving = ref(false);
 const editingId = ref(null);
 const currentTab = ref('list');
+const formSection = ref('all');
+const staffFormEl = ref(null);
 
 const staffForm = reactive({
     first_name: '',
@@ -48,6 +46,47 @@ const staffForm = reactive({
     doctor_id: '',
 });
 
+const roleDefaults = computed(() => (
+    store.options?.role_permissions?.find(item => item.role === staffForm.role)?.permissions || []
+));
+
+const effectivePermissions = computed(() => (
+    staffForm.permissions.length ? staffForm.permissions : roleDefaults.value
+));
+
+const hasWildcard = computed(() => effectivePermissions.value.includes('*'));
+
+const permissionGroups = computed(() => {
+    const o = store.options || {};
+    return [
+        { key: 'dental', title: 'Dental Permissions', icon: 'dental', items: o.dental_permissions || [] },
+        { key: 'laboratory', title: 'Laboratory Permissions', icon: 'flask', items: o.laboratory_permissions || [] },
+        { key: 'pharmacy', title: 'Pharmacy Permissions', icon: 'pill', items: o.pharmacy_permissions || [] },
+        { key: 'billing', title: 'Billing Permissions', icon: 'payment', items: o.billing_permissions || [] },
+        { key: 'whatsapp', title: 'WhatsApp Permissions', icon: 'support', items: o.whatsapp_permissions || [] },
+        { key: 'salon', title: 'Salon Permissions', icon: 'salon', items: o.salon_permissions || [] },
+    ].filter(group => group.items.length > 0);
+});
+
+function isPermissionChecked(permission) {
+    return hasWildcard.value || effectivePermissions.value.includes(permission);
+}
+
+function togglePermission(permission, checked) {
+    const current = staffForm.permissions.length ? staffForm.permissions : roleDefaults.value;
+    staffForm.permissions = checked
+        ? [...new Set([...current, permission])]
+        : current.filter(value => value !== permission);
+}
+
+function formatPermissionLabel(permission) {
+    const parts = permission.split('.');
+    const tail = parts.length > 1 ? parts.slice(1).join(' ') : permission;
+    return tail
+        .replaceAll('_', ' ')
+        .replace(/\b\w/g, char => char.toUpperCase());
+}
+
 function resetForm() {
     editingId.value = null;
     Object.assign(staffForm, {
@@ -60,11 +99,25 @@ function resetForm() {
         role: 'staff',
         status: 'active',
         all_branches: true,
-        branch_ids: [],
+        branch_ids: store.options?.branches?.map(branch => branch.id) || [],
         permissions: [],
         password: '',
         doctor_id: '',
     });
+}
+
+function openCreateForm() {
+    resetForm();
+    error.value = null;
+    formSection.value = 'all';
+    currentTab.value = 'form';
+}
+
+function closeForm() {
+    resetForm();
+    error.value = null;
+    formSection.value = 'all';
+    currentTab.value = 'list';
 }
 
 function populateForm(member) {
@@ -84,6 +137,8 @@ function populateForm(member) {
         password: '',
         doctor_id: '',
     });
+    error.value = null;
+    formSection.value = 'all';
     currentTab.value = 'form';
 }
 
@@ -124,13 +179,19 @@ async function initialize() {
     error.value = null;
     success.value = '';
     await store.loadOptions();
-    if (store.options?.branches?.length) {
+    if (store.options?.branches?.length && !staffForm.branch_ids.length) {
         staffForm.branch_ids = store.options.branches.map(branch => branch.id);
     }
     await load();
 }
 
 async function submit() {
+    if (staffFormEl.value && !staffFormEl.value.checkValidity()) {
+        formSection.value = 'all';
+        staffFormEl.value.reportValidity();
+        return;
+    }
+
     saving.value = true;
     error.value = null;
     success.value = '';
@@ -139,8 +200,7 @@ async function submit() {
         const payload = { ...staffForm, branch_ids: staffForm.all_branches ? [] : staffForm.branch_ids };
         await staffService.save(editingId.value, payload);
         success.value = editingId.value ? 'Staff member updated successfully.' : 'Staff member added successfully.';
-        resetForm();
-        currentTab.value = 'list';
+        closeForm();
         await load();
     } catch (e) {
         error.value = e;
@@ -172,6 +232,33 @@ async function resetPassword(id) {
     }
 }
 
+function initials(name = '') {
+    return String(name)
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map(part => part[0]?.toUpperCase() || '')
+        .join('') || 'ST';
+}
+
+function roleBadgeClass(role = '') {
+    return {
+        owner: 'role-badge role-owner',
+        admin: 'role-badge role-admin',
+        doctor: 'role-badge role-doctor',
+        nurse: 'role-badge role-nurse',
+        receptionist: 'role-badge role-receptionist',
+        pharmacist: 'role-badge role-pharmacist',
+        cashier: 'role-badge role-cashier',
+        management: 'role-badge role-management',
+        staff: 'role-badge role-staff',
+    }[role] || 'role-badge role-staff';
+}
+
+function rowNumber(index) {
+    return ((store.meta?.from || 1) + index);
+}
+
 watch(
     () => route.query,
     (query) => {
@@ -188,8 +275,8 @@ onMounted(initialize);
 </script>
 
 <template>
-    <div class="space-y-6">
-        <div class="patient-page-header">
+    <div class="staff-page space-y-6">
+        <header class="patient-page-header">
             <div>
                 <p class="patient-breadcrumb">
                     <RouterLink to="/app/dashboard">Dashboard</RouterLink>
@@ -199,223 +286,1043 @@ onMounted(initialize);
                 <h1>Users / Staff</h1>
                 <p>Manage your clinic’s user accounts, role access, and branch assignments.</p>
             </div>
-            <button class="btn" type="button" @click="resetForm(); currentTab = 'form';">
-                + Add Staff Member
+            <button
+                class="btn inline-flex items-center gap-2"
+                type="button"
+                @click="currentTab === 'form' && !editingId ? closeForm() : openCreateForm()"
+            >
+                <AppIcon :name="currentTab === 'form' && !editingId ? 'chevronLeft' : 'patient'" :size="17" />
+                <span>{{ currentTab === 'form' && !editingId ? 'Back to List' : '+ Add Staff Member' }}</span>
             </button>
-        </div>
+        </header>
 
-        <div class="clinic-kpis" v-if="store.stats">
-            <section class="clinic-panel clinic-kpi">
-                <span class="clinic-kpi-icon members"><AppIcon name="members" :size="28" /></span>
-                <div>
-                    <h2>Total Staff</h2>
+        <div v-if="store.stats" class="staff-kpis">
+            <section class="staff-kpi staff-kpi-mint">
+                <div class="staff-kpi-icon"><AppIcon name="members" :size="24" /></div>
+                <div class="staff-kpi-copy">
+                    <span class="staff-kpi-label">Total Staff</span>
                     <strong>{{ store.stats.total }}</strong>
-                    <p>Clinic members</p>
+                    <small>Clinic members</small>
                 </div>
+                <span class="staff-kpi-watermark" aria-hidden="true"><AppIcon name="members" :size="54" /></span>
             </section>
-            <section class="clinic-panel clinic-kpi">
-                <span class="clinic-kpi-icon blue"><AppIcon name="doctor" :size="28" /></span>
-                <div>
-                    <h2>Active</h2>
+
+            <section class="staff-kpi staff-kpi-blue">
+                <div class="staff-kpi-icon"><AppIcon name="check" :size="24" /></div>
+                <div class="staff-kpi-copy">
+                    <span class="staff-kpi-label">Active</span>
                     <strong>{{ store.stats.active }}</strong>
-                    <p>Currently enabled</p>
+                    <small>Currently enabled</small>
                 </div>
+                <span class="staff-kpi-watermark" aria-hidden="true"><AppIcon name="check" :size="54" /></span>
             </section>
-            <section class="clinic-panel clinic-kpi">
-                <span class="clinic-kpi-icon patient"><AppIcon name="calendar" :size="28" /></span>
-                <div>
-                    <h2>Inactive</h2>
+
+            <section class="staff-kpi staff-kpi-amber">
+                <div class="staff-kpi-icon"><AppIcon name="trial" :size="24" /></div>
+                <div class="staff-kpi-copy">
+                    <span class="staff-kpi-label">Inactive</span>
                     <strong>{{ store.stats.inactive }}</strong>
-                    <p>Awaiting access</p>
+                    <small>Awaiting access</small>
                 </div>
+                <span class="staff-kpi-watermark" aria-hidden="true"><AppIcon name="trial" :size="54" /></span>
             </section>
-            <section class="clinic-panel clinic-kpi">
-                <span class="clinic-kpi-icon patient-rose"><AppIcon name="roles" :size="28" /></span>
-                <div>
-                    <h2>Seats</h2>
+
+            <section class="staff-kpi staff-kpi-rose">
+                <div class="staff-kpi-icon"><AppIcon name="roles" :size="24" /></div>
+                <div class="staff-kpi-copy">
+                    <span class="staff-kpi-label">Seats</span>
                     <strong>{{ store.stats.available_seats }}</strong>
-                    <p>Available in plan</p>
+                    <small>Available in plan</small>
                 </div>
+                <span class="staff-kpi-watermark" aria-hidden="true"><AppIcon name="roles" :size="54" /></span>
             </section>
         </div>
 
-        <div v-if="success" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
-            {{ success }}
+        <div v-if="success" class="staff-alert-success" role="status">
+            <AppIcon name="check" :size="18" />
+            <span>{{ success }}</span>
+            <button type="button" class="ml-auto font-bold opacity-70 hover:opacity-100" aria-label="Dismiss notification" @click="success = ''">×</button>
         </div>
         <FormErrors :error="error || store.error" />
 
-        <section v-if="currentTab === 'form'" class="clinic-panel p-6">
-            <div class="mb-4 flex items-center justify-between">
-                <div>
-                    <h2 class="text-xl font-semibold">{{ editingId ? 'Edit staff member' : 'Add new staff member' }}</h2>
-                    <p class="text-sm text-slate-500">Create or update a clinic staff account and assign branch access.</p>
+        <section v-if="currentTab === 'form'" class="staff-form-card">
+            <div class="staff-form-banner">
+                <div class="staff-form-banner-title">
+                    <span class="staff-form-banner-icon"><AppIcon name="patient" :size="22" /></span>
+                    <div>
+                        <h2>{{ editingId ? 'Edit Staff Member' : 'Add New Staff Member' }}</h2>
+                        <p>Create or update a clinic staff account and assign branch access.</p>
+                    </div>
                 </div>
-                <button class="btn-secondary" type="button" @click="resetForm()">Cancel</button>
+                <button class="staff-cancel-pill" type="button" @click="closeForm">
+                    <span aria-hidden="true">×</span>
+                    <span>Cancel</span>
+                </button>
             </div>
 
-            <form class="grid gap-4 md:grid-cols-2" @submit.prevent="submit">
-                <label class="field">
-                    <span>First name</span>
-                    <input v-model="staffForm.first_name" type="text" required />
-                </label>
-                <label class="field">
-                    <span>Middle name</span>
-                    <input v-model="staffForm.middle_name" type="text" />
-                </label>
-                <label class="field">
-                    <span>Last name</span>
-                    <input v-model="staffForm.last_name" type="text" required />
-                </label>
-                <label class="field">
-                    <span>Job title</span>
-                    <input v-model="staffForm.job_title" type="text" />
-                </label>
-                <label class="field md:col-span-2">
-                    <span>Email</span>
-                    <input v-model="staffForm.email" type="email" required />
-                </label>
-                <label class="field">
-                    <span>Phone</span>
-                    <input v-model="staffForm.phone" type="tel" />
-                </label>
-                <label class="field">
-                    <span>Role</span>
-                    <select v-model="staffForm.role">
+            <nav class="staff-form-tabs" aria-label="Staff form sections">
+                <button
+                    v-for="tab in [
+                        ['all', 'All Details', 'layers'],
+                        ['personal', 'Personal Details', 'user'],
+                        ['branches', 'Branch Access', 'branch'],
+                        ['permissions', 'Role & Permissions', 'roles'],
+                    ]"
+                    :key="tab[0]"
+                    type="button"
+                    class="staff-form-tab"
+                    :class="{ 'is-active': formSection === tab[0] }"
+                    @click="formSection = tab[0]"
+                >
+                    <AppIcon :name="tab[2]" :size="16" />
+                    <span>{{ tab[1] }}</span>
+                </button>
+            </nav>
+
+            <form ref="staffFormEl" class="staff-form-body" @submit.prevent="submit">
+                <div v-show="formSection === 'all' || formSection === 'personal'" class="staff-form-section">
+                    <div class="staff-grid-3">
+                        <label class="staff-field">
+                            <span>First Name <em>*</em></span>
+                            <div class="staff-input-wrap">
+                                <AppIcon name="user" :size="16" class="staff-input-icon" />
+                                <input v-model="staffForm.first_name" type="text" placeholder="Enter first name" required />
+                            </div>
+                        </label>
+                        <label class="staff-field">
+                            <span>Middle Name</span>
+                            <div class="staff-input-wrap">
+                                <AppIcon name="user" :size="16" class="staff-input-icon" />
+                                <input v-model="staffForm.middle_name" type="text" placeholder="Enter middle name" />
+                            </div>
+                        </label>
+                        <label class="staff-field">
+                            <span>Last Name <em>*</em></span>
+                            <div class="staff-input-wrap">
+                                <AppIcon name="user" :size="16" class="staff-input-icon" />
+                                <input v-model="staffForm.last_name" type="text" placeholder="Enter last name" required />
+                            </div>
+                        </label>
+
+                        <label class="staff-field">
+                            <span>Job Title</span>
+                            <div class="staff-input-wrap">
+                                <AppIcon name="idCard" :size="16" class="staff-input-icon" />
+                                <input v-model="staffForm.job_title" type="text" placeholder="Enter job title" />
+                            </div>
+                        </label>
+                        <label class="staff-field">
+                            <span>Email <em>*</em></span>
+                            <div class="staff-input-wrap">
+                                <AppIcon name="audit" :size="16" class="staff-input-icon" />
+                                <input v-model="staffForm.email" type="email" placeholder="Enter email address" required />
+                            </div>
+                        </label>
+                        <label class="staff-field">
+                            <span>Phone</span>
+                            <div class="staff-input-wrap">
+                                <AppIcon name="support" :size="16" class="staff-input-icon" />
+                                <input v-model="staffForm.phone" type="tel" placeholder="Enter phone number" />
+                            </div>
+                        </label>
+
+                        <label class="staff-field">
+                            <span>Role <em>*</em></span>
+                            <div class="staff-input-wrap">
+                                <AppIcon name="roles" :size="16" class="staff-input-icon" />
+                                <select v-model="staffForm.role">
+                                    <option v-for="role in store.options?.roles || []" :key="role.value" :value="role.value">
+                                        {{ role.label }}
+                                    </option>
+                                </select>
+                            </div>
+                        </label>
+                        <label class="staff-field">
+                            <span>Status <em>*</em></span>
+                            <div class="staff-input-wrap">
+                                <span class="staff-status-dot" :class="`dot-${staffForm.status}`"></span>
+                                <select v-model="staffForm.status">
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
+                                    <option value="suspended">Suspended</option>
+                                </select>
+                            </div>
+                        </label>
+                        <label class="staff-field">
+                            <span>Password</span>
+                            <div class="staff-input-wrap">
+                                <AppIcon name="settings" :size="16" class="staff-input-icon" />
+                                <input
+                                    v-model="staffForm.password"
+                                    type="text"
+                                    :placeholder="editingId ? 'Leave blank to keep existing' : 'Optional (auto if blank)'"
+                                />
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div v-show="formSection === 'all' || formSection === 'branches'" class="staff-form-section staff-divider-top">
+                    <div class="staff-section-head">
+                        <AppIcon name="branch" :size="18" class="text-emerald-700" />
+                        <h3>Branch Access</h3>
+                    </div>
+
+                    <div class="staff-toggle-row">
+                        <div>
+                            <strong>Allow access to all branches</strong>
+                            <p>Staff member can switch into and work across every branch in this clinic.</p>
+                        </div>
+                        <label class="staff-switch">
+                            <input v-model="staffForm.all_branches" type="checkbox" />
+                            <span class="staff-switch-slider"></span>
+                        </label>
+                    </div>
+
+                    <div v-if="!staffForm.all_branches" class="mt-4">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Assigned branches</p>
+                        <div class="staff-branch-grid">
+                            <label
+                                v-for="branch in store.options?.branches || []"
+                                :key="branch.id"
+                                class="staff-branch-chip"
+                                :class="{ 'is-selected': staffForm.branch_ids.includes(branch.id) }"
+                            >
+                                <input v-model="staffForm.branch_ids" type="checkbox" :value="branch.id" />
+                                <AppIcon name="branch" :size="15" />
+                                <span>{{ branch.name }}</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div
+                    v-if="permissionGroups.length"
+                    v-show="formSection === 'all' || formSection === 'permissions'"
+                    class="staff-form-section staff-divider-top"
+                >
+                    <div class="staff-section-head">
+                        <AppIcon name="roles" :size="18" class="text-emerald-700" />
+                        <h3>Permissions</h3>
+                        <span v-if="hasWildcard" class="staff-wildcard-pill">Full Access (*) via {{ staffForm.role }}</span>
+                    </div>
+
+                    <div class="staff-permissions-grid">
+                        <fieldset v-for="group in permissionGroups" :key="group.key" class="staff-perm-card">
+                            <legend class="staff-perm-legend">
+                                <AppIcon :name="group.icon" :size="16" class="text-emerald-700" />
+                                <span>{{ group.title }}</span>
+                            </legend>
+                            <div class="staff-perm-items">
+                                <label
+                                    v-for="permission in group.items"
+                                    :key="permission"
+                                    class="staff-perm-check"
+                                    :class="{ 'is-checked': isPermissionChecked(permission), 'is-disabled': hasWildcard }"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        :disabled="hasWildcard"
+                                        :checked="isPermissionChecked(permission)"
+                                        @change="togglePermission(permission, $event.target.checked)"
+                                    />
+                                    <span>{{ formatPermissionLabel(permission) }}</span>
+                                </label>
+                            </div>
+                        </fieldset>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-3">
+                        Custom selections override role defaults. Existing selected permissions are preserved.
+                    </p>
+                </div>
+
+                <div class="staff-form-footer">
+                    <button class="btn-secondary inline-flex items-center gap-2" type="button" @click="closeForm">
+                        <span>Cancel</span>
+                    </button>
+                    <button class="btn-secondary inline-flex items-center gap-2" type="button" @click="resetForm">
+                        <span>Reset</span>
+                    </button>
+                    <button class="btn inline-flex items-center gap-2" type="submit" :disabled="saving">
+                        <AppIcon name="check" :size="16" />
+                        <span>{{ saving ? 'Saving...' : editingId ? 'Update Staff Member' : 'Create Staff Member' }}</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section class="staff-list-card">
+            <div class="staff-list-toolbar">
+                <div class="staff-list-heading">
+                    <span class="staff-list-heading-icon"><AppIcon name="members" :size="20" /></span>
+                    <div>
+                        <h2>Staff Members</h2>
+                        <p>A list of all staff members in your clinic.</p>
+                    </div>
+                </div>
+
+                <form class="staff-filter-bar" @submit.prevent="search">
+                    <div class="staff-search-wrap">
+                        <AppIcon name="search" :size="15" class="staff-input-icon" />
+                        <input
+                            v-model="filters.search"
+                            type="search"
+                            placeholder="Search by name, email, or role..."
+                            aria-label="Search staff"
+                        />
+                    </div>
+                    <select v-model="filters.role" aria-label="Filter by role" @change="search">
+                        <option value="">All roles</option>
                         <option v-for="role in store.options?.roles || []" :key="role.value" :value="role.value">
                             {{ role.label }}
                         </option>
                     </select>
-                </label>
-                <label class="field">
-                    <span>Status</span>
-                    <select v-model="staffForm.status">
+                    <select v-model="filters.status" aria-label="Filter by status" @change="search">
+                        <option value="">All statuses</option>
                         <option value="active">Active</option>
                         <option value="inactive">Inactive</option>
                         <option value="suspended">Suspended</option>
                     </select>
-                </label>
-                <label class="field md:col-span-2">
-                    <span>Password</span>
-                    <input v-model="staffForm.password" type="text" :placeholder="editingId ? 'Leave blank to keep existing password' : 'Optional, autogenerated if blank'" />
-                </label>
+                    <select v-model="filters.branch_id" aria-label="Filter by branch" @change="search">
+                        <option value="">All branches</option>
+                        <option v-for="branch in store.options?.branches || []" :key="branch.id" :value="String(branch.id)">
+                            {{ branch.name }}
+                        </option>
+                    </select>
+                    <button class="btn-secondary" type="button" @click="resetFilters">Reset</button>
+                </form>
+            </div>
 
-                <div class="md:col-span-2 space-y-3">
-                    <label class="flex items-center gap-2">
-                        <input v-model="staffForm.all_branches" type="checkbox" />
-                        Allow access to all branches
-                    </label>
-
-                    <label v-if="!staffForm.all_branches" class="field">
-                        <span>Assigned branches</span>
-                        <select v-model="staffForm.branch_ids" multiple size="6">
-                            <option v-for="branch in store.options?.branches || []" :key="branch.id" :value="branch.id">
-                                {{ branch.name }}
-                            </option>
-                        </select>
-                    </label>
-                </div>
-
-                <fieldset v-if="store.options?.dental_permissions?.length" class="md:col-span-2"><legend class="font-semibold mb-3">Dental Permissions</legend><label v-for="permission in store.options.dental_permissions" :key="permission" class="toggle-row"><input type="checkbox" :disabled="staffForm.permissions.includes('*')" :checked="staffForm.permissions.includes(permission) || staffForm.permissions.includes('*')" @change="togglePermission(permission, $event.target.checked)">{{ permission }}</label></fieldset><fieldset v-if="store.options?.laboratory_permissions?.length" class="md:col-span-2"><legend class="font-semibold mb-3">Laboratory Permissions</legend><label v-for="permission in store.options.laboratory_permissions" :key="permission" class="inline-flex items-center gap-2 mr-4 mb-2"><input :checked="staffForm.permissions.includes(permission) || staffForm.permissions.includes('*')" @change="togglePermission(permission, $event.target.checked)" type="checkbox" :disabled="staffForm.permissions.includes('*')">{{ permission }}</label></fieldset><fieldset v-if="store.options?.pharmacy_permissions?.length" class="md:col-span-2"><legend class="font-semibold mb-3">Pharmacy Permissions</legend><label v-for="permission in store.options.pharmacy_permissions" :key="permission" class="inline-flex items-center gap-2 mr-4 mb-2"><input :checked="staffForm.permissions.includes(permission)" @change="togglePermission(permission, $event.target.checked)" type="checkbox" :disabled="staffForm.permissions.includes('*')">{{ permission }}</label></fieldset><fieldset v-if="store.options?.billing_permissions?.length" class="md:col-span-2"><legend class="font-semibold mb-3">Billing Permissions</legend><label v-for="permission in store.options.billing_permissions" :key="permission" class="inline-flex items-center gap-2 mr-4 mb-2"><input :checked="staffForm.permissions.includes(permission)" @change="togglePermission(permission, $event.target.checked)" type="checkbox" :disabled="staffForm.permissions.includes('*')">{{ permission }}</label><p class="text-sm text-slate-500">Custom selections override role defaults. Existing permissions are preserved.</p></fieldset>
-                <fieldset v-if="store.options?.whatsapp_permissions?.length" class="md:col-span-2"><legend class="font-semibold mb-3">WhatsApp Permissions</legend><label v-for="permission in store.options.whatsapp_permissions" :key="permission" class="inline-flex items-center gap-2 mr-4 mb-2"><input :checked="staffForm.permissions.includes(permission)" @change="togglePermission(permission, $event.target.checked)" type="checkbox" :disabled="staffForm.permissions.includes('*')">{{ permission }}</label></fieldset>
-                <fieldset v-if="store.options?.salon_permissions?.length" class="md:col-span-2"><legend class="font-semibold mb-3">Salon Permissions</legend><p v-if="staffForm.permissions.includes('*')" class="text-sm mb-3">This account has full access through its existing permissions.</p><label v-for="permission in store.options.salon_permissions" :key="permission" class="inline-flex items-center gap-2 mr-4 mb-2"><input :checked="staffForm.permissions.includes(permission)" @change="togglePermission(permission, $event.target.checked)" type="checkbox" :value="permission" :disabled="staffForm.permissions.includes('*')">{{ permission.replaceAll('_',' ').replaceAll('.',' ? ') }}</label><p class="text-sm text-slate-500">Custom selections override role defaults. Existing selected permissions are preserved.</p></fieldset>
-                <div class="md:col-span-2 flex justify-end gap-3 pt-2">
-                    <button class="btn-secondary" type="button" @click="resetForm()">Discard</button>
-                    <button class="btn" type="submit" :disabled="saving">
-                        {{ saving ? 'Saving...' : editingId ? 'Update Staff Member' : 'Create Staff Member' }}
-                    </button>
-                </div>
-
-            </form>
-        </section>
-
-        <section class="clinic-panel p-4">
-            <form class="clinic-panel patient-filters" @submit.prevent="search">
-                <input v-model="filters.search" class="filter-input" type="search" placeholder="Search by name, email, or role..." />
-                <select v-model="filters.role" class="compact-select" @change="search">
-                    <option value="">All roles</option>
-                    <option v-for="role in store.options?.roles || []" :key="role.value" :value="role.value">
-                        {{ role.label }}
-                    </option>
-                </select>
-                <select v-model="filters.status" class="compact-select" @change="search">
-                    <option value="">All statuses</option>
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
-                    <option value="suspended">Suspended</option>
-                </select>
-                <select v-model="filters.branch_id" class="compact-select" @change="search">
-                    <option value="">All branches</option>
-                    <option v-for="branch in store.options?.branches || []" :key="branch.id" :value="branch.id">
-                        {{ branch.name }}
-                    </option>
-                </select>
-                <button class="btn-secondary" type="button" @click="resetFilters">Reset</button>
-            </form>
-        </section>
-
-        <section class="clinic-panel patient-list-panel">
-            <div v-if="store.busy" class="p-6 text-sm text-slate-500">Loading staff members...</div>
+            <div v-if="store.busy" class="p-8 text-sm text-slate-500">Loading staff members...</div>
             <div v-else-if="!store.rows.length" class="clinic-empty">
                 <AppIcon name="members" :size="36" />
-                <strong>No staff members yet.</strong>
-                <button class="btn" type="button" @click="currentTab = 'form'">Add First Staff Member</button>
+                <strong>No staff members match these filters.</strong>
+                <button class="btn" type="button" @click="openCreateForm">Add Staff Member</button>
             </div>
-            <div v-else class="table-wrap">
-                <table>
+            <div v-else class="staff-table-wrap">
+                <table class="staff-table">
                     <thead>
                         <tr>
-                            <th>Staff</th>
+                            <th>#</th>
+                            <th>Name</th>
                             <th>Role</th>
                             <th>Branches</th>
                             <th>Status</th>
-                            <th>Last login</th>
+                            <th>Last Login</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="member in store.rows" :key="member.id">
+                        <tr v-for="(member, index) in store.rows" :key="member.id">
+                            <td class="text-slate-400 font-medium">{{ rowNumber(index) }}</td>
                             <td>
-                                <div class="font-semibold">{{ member.name }}</div>
-                                <div class="text-sm text-slate-500">{{ member.email }}</div>
-                                <div class="text-xs text-slate-500">{{ member.staff_number || 'No staff number' }}</div>
+                                <div class="staff-member-cell">
+                                    <span class="staff-avatar">{{ initials(member.name) }}</span>
+                                    <div>
+                                        <div class="font-semibold text-slate-900">{{ member.name }}</div>
+                                        <div class="text-xs text-slate-500">{{ member.email }}</div>
+                                        <div v-if="member.staff_number" class="text-[11px] text-slate-400">{{ member.staff_number }}</div>
+                                    </div>
+                                </div>
                             </td>
-                            <td>{{ member.role }}</td>
                             <td>
-                                <div v-if="member.all_branches">All branches</div>
-                                <div v-else class="text-sm text-slate-600">{{ member.branches?.join(', ') || 'No branches assigned' }}</div>
+                                <span :class="roleBadgeClass(member.role)">{{ member.role }}</span>
                             </td>
                             <td>
-                                <span class="inline-flex rounded-full px-2 py-1 text-xs font-medium" :class="member.status === 'active' ? 'bg-emerald-100 text-emerald-700' : member.status === 'inactive' ? 'bg-slate-100 text-slate-700' : 'bg-amber-100 text-amber-700'">
+                                <span v-if="member.all_branches" class="staff-branch-pill is-all">All branches</span>
+                                <span v-else-if="member.branches?.length" class="text-sm text-slate-600">{{ member.branches.join(', ') }}</span>
+                                <span v-else class="text-xs text-slate-400">No branches assigned</span>
+                            </td>
+                            <td>
+                                <span
+                                    class="staff-status-pill"
+                                    :class="{
+                                        'is-active': member.status === 'active',
+                                        'is-inactive': member.status === 'inactive',
+                                        'is-suspended': member.status === 'suspended',
+                                    }"
+                                >
                                     {{ member.status }}
                                 </span>
                             </td>
-                            <td>{{ member.last_login_at ? new Date(member.last_login_at).toLocaleString() : 'Never' }}</td>
+                            <td class="text-slate-600 text-sm">
+                                {{ member.last_login_at ? new Date(member.last_login_at).toLocaleString() : 'Never' }}
+                            </td>
                             <td>
-                                <div class="flex flex-wrap gap-2">
-                                    <button class="btn-secondary" type="button" @click="populateForm(member)">Edit</button>
-                                    <button v-if="member.status !== 'active'" class="btn-secondary" type="button" @click="toggleStatus(member.id, 'activate')">Activate</button>
-                                    <button v-else class="btn-secondary" type="button" @click="toggleStatus(member.id, 'deactivate')">Deactivate</button>
-                                    <button class="btn-secondary" type="button" @click="resetPassword(member.id)">Reset password</button>
+                                <div class="staff-row-actions">
+                                    <button class="staff-action-btn" type="button" @click="populateForm(member)">Edit</button>
+                                    <button
+                                        v-if="member.status !== 'active'"
+                                        class="staff-action-btn is-activate"
+                                        type="button"
+                                        @click="toggleStatus(member.id, 'activate')"
+                                    >
+                                        Activate
+                                    </button>
+                                    <button
+                                        v-else
+                                        class="staff-action-btn is-deactivate"
+                                        type="button"
+                                        @click="toggleStatus(member.id, 'deactivate')"
+                                    >
+                                        Deactivate
+                                    </button>
+                                    <button class="staff-action-btn" type="button" @click="resetPassword(member.id)">
+                                        Reset password
+                                    </button>
                                 </div>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
-            <div v-if="store.meta && !store.busy" class="patient-pagination">
-                <span>Showing {{ store.meta.from || 0 }} to {{ store.meta.to || 0 }} of {{ store.meta.total }} staff</span>
-                <label>
-                    Per page
-                    <select v-model="filters.per_page" class="compact-select" @change="apply()">
-                        <option>25</option>
-                        <option>50</option>
-                        <option>100</option>
-                    </select>
-                </label>
-                <button class="btn-secondary" :disabled="store.meta.current_page === 1" @click="apply(store.meta.current_page - 1)">Previous</button>
-                <span>{{ store.meta.current_page }} / {{ store.meta.last_page }}</span>
-                <button class="btn-secondary" :disabled="store.meta.current_page === store.meta.last_page" @click="apply(store.meta.current_page + 1)">Next</button>
+
+            <div v-if="store.meta && !store.busy" class="staff-pagination">
+                <span class="text-sm text-slate-500">
+                    Showing {{ store.meta.from || 0 }} to {{ store.meta.to || 0 }} of {{ store.meta.total }} staff
+                </span>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <label class="flex items-center gap-2 text-sm text-slate-600">
+                        <span>Per page:</span>
+                        <select v-model="filters.per_page" class="staff-compact-select" @change="apply()">
+                            <option>25</option>
+                            <option>50</option>
+                            <option>100</option>
+                        </select>
+                    </label>
+                    <button class="btn-secondary" :disabled="store.meta.current_page <= 1" @click="apply(store.meta.current_page - 1)">
+                        Previous
+                    </button>
+                    <span class="staff-page-pill">{{ store.meta.current_page }} / {{ store.meta.last_page }}</span>
+                    <button class="btn-secondary" :disabled="store.meta.current_page >= store.meta.last_page" @click="apply(store.meta.current_page + 1)">
+                        Next
+                    </button>
+                </div>
             </div>
         </section>
     </div>
 </template>
+
+<style scoped>
+.staff-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+.staff-kpi {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 20px;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.staff-kpi-mint { background: linear-gradient(135deg, #f0fdf9, #ffffff); border-color: #bbf7d0; }
+.staff-kpi-blue { background: linear-gradient(135deg, #eff6ff, #ffffff); border-color: #bfdbfe; }
+.staff-kpi-amber { background: linear-gradient(135deg, #fffbeb, #ffffff); border-color: #fde68a; }
+.staff-kpi-rose { background: linear-gradient(135deg, #fff1f2, #ffffff); border-color: #fecdd3; }
+
+.staff-kpi-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+.staff-kpi-mint .staff-kpi-icon { background: #dcfce7; color: #047857; }
+.staff-kpi-blue .staff-kpi-icon { background: #dbeafe; color: #1d4ed8; }
+.staff-kpi-amber .staff-kpi-icon { background: #fef3c7; color: #b45309; }
+.staff-kpi-rose .staff-kpi-icon { background: #ffe4e6; color: #be123c; }
+
+.staff-kpi-copy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    z-index: 1;
+}
+.staff-kpi-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+}
+.staff-kpi-copy strong {
+    font-size: 28px;
+    line-height: 1.15;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 2px 0;
+}
+.staff-kpi-copy small {
+    font-size: 12px;
+    color: #64748b;
+}
+.staff-kpi-watermark {
+    position: absolute;
+    right: 12px;
+    bottom: -4px;
+    opacity: 0.08;
+    pointer-events: none;
+}
+
+.staff-alert-success {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid #a7f3d0;
+    background: #ecfdf5;
+    color: #065f46;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.staff-form-card {
+    background: #fff;
+    border: 1px solid #dbe4ec;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+}
+.staff-form-banner {
+    background: linear-gradient(135deg, #067a56, #005f56);
+    color: #fff;
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.staff-form-banner-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.staff-form-banner-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.16);
+    display: grid;
+    place-items: center;
+}
+.staff-form-banner h2 {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0;
+}
+.staff-form-banner p {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.85);
+    margin: 2px 0 0;
+}
+.staff-cancel-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fff;
+    color: #0f172a;
+    border: 0;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.staff-cancel-pill:hover {
+    background: #f1f5f9;
+}
+
+.staff-form-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 0 24px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+    overflow-x: auto;
+}
+.staff-form-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #64748b;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.staff-form-tab:hover {
+    color: #0f172a;
+}
+.staff-form-tab.is-active {
+    color: #067a56;
+    border-bottom-color: #067a56;
+}
+
+.staff-form-body {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+.staff-divider-top {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 20px;
+}
+.staff-section-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+.staff-section-head h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+.staff-wildcard-pill {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+}
+
+.staff-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+.staff-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.staff-field > span {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+}
+.staff-field em {
+    color: #e11d48;
+    font-style: normal;
+}
+.staff-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #fff;
+    padding: 0 12px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+.staff-input-wrap:focus-within {
+    border-color: #067a56;
+    box-shadow: 0 0 0 3px rgba(6, 122, 86, 0.12);
+}
+.staff-input-icon {
+    color: #94a3b8;
+    flex-shrink: 0;
+}
+.staff-input-wrap input,
+.staff-input-wrap select {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    padding: 10px 0;
+    font-size: 14px;
+    color: #0f172a;
+    outline: none;
+}
+.staff-status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    flex-shrink: 0;
+}
+.dot-active { background: #10b981; }
+.dot-inactive { background: #94a3b8; }
+.dot-suspended { background: #f59e0b; }
+
+.staff-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+.staff-toggle-row strong {
+    display: block;
+    font-size: 14px;
+    color: #0f172a;
+}
+.staff-toggle-row p {
+    font-size: 12.5px;
+    color: #64748b;
+    margin: 2px 0 0;
+}
+.staff-switch {
+    position: relative;
+    display: inline-block;
+    width: 46px;
+    height: 26px;
+    flex-shrink: 0;
+}
+.staff-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+.staff-switch-slider {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background: #cbd5e1;
+    border-radius: 999px;
+    transition: 0.2s;
+}
+.staff-switch-slider::before {
+    content: "";
+    position: absolute;
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: 0.2s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.staff-switch input:checked + .staff-switch-slider {
+    background: #067a56;
+}
+.staff-switch input:checked + .staff-switch-slider::before {
+    transform: translateX(20px);
+}
+
+.staff-branch-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.staff-branch-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 13px;
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #334155;
+    cursor: pointer;
+}
+.staff-branch-chip.is-selected {
+    border-color: #067a56;
+    background: #ecfdf5;
+    color: #065f46;
+}
+
+.staff-permissions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+.staff-perm-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: #fcfdfd;
+}
+.staff-perm-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+    padding: 0 6px;
+}
+.staff-perm-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+.staff-perm-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    font-size: 12.5px;
+    color: #334155;
+    cursor: pointer;
+}
+.staff-perm-check.is-checked {
+    border-color: #a7f3d0;
+    background: #f0fdf9;
+    color: #065f46;
+}
+.staff-perm-check.is-disabled {
+    opacity: 0.7;
+    cursor: default;
+}
+.staff-perm-check input {
+    accent-color: #067a56;
+}
+
+.staff-form-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 16px;
+    border-top: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+}
+
+.staff-list-card {
+    background: #fff;
+    border: 1px solid #dbe4ec;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+.staff-list-toolbar {
+    padding: 18px 20px;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.staff-list-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.staff-list-heading-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #ecfdf5;
+    color: #067a56;
+    display: grid;
+    place-items: center;
+}
+.staff-list-heading h2 {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+    color: #0f172a;
+}
+.staff-list-heading p {
+    font-size: 12.5px;
+    color: #64748b;
+    margin: 2px 0 0;
+}
+
+.staff-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.staff-search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 10px;
+    background: #fff;
+    min-width: 240px;
+}
+.staff-search-wrap input {
+    border: 0;
+    outline: none;
+    padding: 8px 0;
+    font-size: 13px;
+    width: 100%;
+}
+.staff-filter-bar select,
+.staff-compact-select {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    background: #fff;
+    color: #0f172a;
+}
+
+.staff-table-wrap {
+    overflow-x: auto;
+}
+.staff-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 13.5px;
+}
+.staff-table th {
+    background: #f0fdf9;
+    color: #065f46;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 13px 16px;
+    border-bottom: 1px solid #d1fae5;
+    white-space: nowrap;
+}
+.staff-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+.staff-table tbody tr:hover {
+    background: #f8fafc;
+}
+.staff-member-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.staff-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    background: #067a56;
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+.role-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+.role-owner, .role-admin { background: #ecfdf5; color: #047857; }
+.role-doctor { background: #eff6ff; color: #1d4ed8; }
+.role-nurse { background: #f3e8ff; color: #7e22ce; }
+.role-receptionist { background: #ecfeff; color: #0e7490; }
+.role-pharmacist { background: #fffbeb; color: #b45309; }
+.role-cashier { background: #fff1f2; color: #be123c; }
+.role-management { background: #f1f5f9; color: #334155; }
+.role-staff { background: #f1f5f9; color: #475569; }
+
+.staff-branch-pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.staff-branch-pill.is-all {
+    background: #f0fdf4;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.staff-status-pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+.staff-status-pill.is-active { background: #dcfce7; color: #15803d; }
+.staff-status-pill.is-inactive { background: #f1f5f9; color: #475569; }
+.staff-status-pill.is-suspended { background: #fef3c7; color: #b45309; }
+
+.staff-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.staff-action-btn {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    padding: 5px 11px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.staff-action-btn:hover {
+    background: #f1f5f9;
+}
+.staff-action-btn.is-deactivate {
+    border-color: #fed7aa;
+    background: #fff7ed;
+    color: #c2410c;
+}
+.staff-action-btn.is-deactivate:hover {
+    background: #ffedd5;
+}
+.staff-action-btn.is-activate {
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+    color: #047857;
+}
+
+.staff-pagination {
+    padding: 14px 20px;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.staff-page-pill {
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: #067a56;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+@media (max-width: 1100px) {
+    .staff-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .staff-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .staff-permissions-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+    .staff-kpis { grid-template-columns: 1fr; }
+    .staff-grid-3 { grid-template-columns: 1fr; }
+    .staff-search-wrap { width: 100%; min-width: 0; }
+}
+</style>
