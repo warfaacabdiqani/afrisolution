@@ -3,10 +3,12 @@ import { prescriptionStatus as status } from '../../config/prescriptions';
 import { ref, watch, nextTick } from 'vue';
 import { useClinicContextStore } from '../../stores/clinicContext';
 import { prescriptionService } from '../../services/prescriptions';
+import { useDetailsMenu } from '../../composables/useDetailsMenu';
 import FormErrors from '../ui/FormErrors.vue';
 const props = defineProps({ prescription: Object });
 const emit = defineEmits(['changed']);
 const context = useClinicContextStore(), cancel = ref(false), reason = ref(''), busy = ref(false), error = ref(null);
+const { menuRef, closeMenu } = useDetailsMenu();
 const reasonInput = ref(null);
 watch(cancel, async open => { if (open) { await nextTick(); reasonInput.value?.focus(); } });
 function trap(event) { const elements = [...event.currentTarget.querySelectorAll('button:not(:disabled),textarea')]; const first = elements[0], last = elements.at(-1); if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); } }
@@ -18,7 +20,7 @@ async function action(name) {
 }
 </script>
 <template>
-    <details class="rx-actions"><summary aria-label="Prescription actions">⋮</summary><div class="rx-menu">
+    <details ref="menuRef" class="rx-actions"><summary aria-label="Prescription actions">⋮</summary><div class="rx-menu" @click="closeMenu">
         <RouterLink v-if="prescription.editable && context.can('prescriptions.update')" :to="`/app/prescriptions/${prescription.id}/edit`">Edit</RouterLink>
         <RouterLink v-if="context.can('prescriptions.print')" :to="`/app/prescriptions/${prescription.id}/print`">Print Prescription</RouterLink>
         <RouterLink v-if="context.can('prescriptions.create')" :to="`/app/prescriptions/create?duplicate=${prescription.id}`">Duplicate</RouterLink>

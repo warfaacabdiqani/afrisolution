@@ -521,6 +521,20 @@ onMounted(() => load());
     flex-shrink: 0;
 }
 
+@media (max-width: 1280px) {
+    .rx-orders-table {
+        font-size: 12.5px;
+    }
+    .rx-orders-table th {
+        white-space: normal;
+        padding: 10px 8px;
+        font-size: 11.5px;
+    }
+    .rx-orders-table td {
+        padding: 10px 8px;
+        overflow-wrap: anywhere;
+    }
+}
 @media (max-width: 768px) {
     .rx-meta-grid {
         grid-template-columns: 1fr;

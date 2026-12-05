@@ -1515,7 +1515,16 @@ onMounted(initialize);
     font-weight: 600;
 }
 
+@media (max-width: 1366px) {
+    .staff-table { font-size: 12.5px; }
+    .staff-table th { white-space: normal; padding: 11px 8px; font-size: 11px; }
+    .staff-table td { padding: 11px 8px; overflow-wrap: anywhere; }
+    .staff-avatar { width: 32px; height: 32px; font-size: 11.5px; }
+    .staff-member-cell { gap: 8px; }
+    .staff-action-btn { padding: 4px 8px; font-size: 11.5px; }
+}
 @media (max-width: 1100px) {
+    .staff-avatar { display: none; }
     .staff-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .staff-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .staff-permissions-grid { grid-template-columns: 1fr; }

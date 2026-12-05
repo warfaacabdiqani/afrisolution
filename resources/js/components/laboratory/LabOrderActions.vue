@@ -2,11 +2,13 @@
 import { ref, watch, nextTick } from 'vue';
 import { useClinicContextStore } from '../../stores/clinicContext';
 import { laboratoryService } from '../../services/laboratory';
+import { useDetailsMenu } from '../../composables/useDetailsMenu';
 import FormErrors from '../ui/FormErrors.vue';
 
 const props = defineProps({ order: Object });
 const emit = defineEmits(['changed']);
 const context = useClinicContextStore();
+const { menuRef, closeMenu } = useDetailsMenu();
 const cancel = ref(false);
 const reason = ref('');
 const busy = ref(false);
@@ -50,9 +52,9 @@ async function submitCancel() {
 }
 </script>
 <template>
-    <details class="rx-actions">
+    <details ref="menuRef" class="rx-actions">
         <summary aria-label="Laboratory order actions">⋮</summary>
-        <div class="rx-menu">
+        <div class="rx-menu" @click="closeMenu">
             <RouterLink v-if="order.editable && context.can('laboratory.update')" :to="`/app/laboratory/${order.id}/edit`">Edit Order</RouterLink>
             <RouterLink v-if="context.can('laboratory.print')" :to="`/app/laboratory/${order.id}/print`">Print Request</RouterLink>
             <RouterLink v-if="context.can('laboratory.create')" :to="`/app/laboratory/create?duplicate=${order.id}`">Duplicate</RouterLink>
