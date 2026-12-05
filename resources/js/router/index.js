@@ -206,6 +206,7 @@ const router = createRouter({
             ] },
             { path: 'billing', component: () => import('../pages/billing/BusinessBilling.vue'), meta: { clinicModule: 'billing', permission: 'billing.view' } },
             { path: 'billing/invoices', component: () => import('../pages/billing/Ledger.vue'), meta: { clinicModule: 'billing', permission: 'billing.view' } },
+            { path: 'billing/invoices/create', component: () => import('../pages/billing/NewInvoice.vue'), meta: { clinicModule: 'billing', permission: 'billing.create' } },
             { path: 'billing/report', component: () => import('../pages/billing/Report.vue'), meta: { clinicModule: 'billing', permission: 'billing.view' } },
             { path: 'billing/invoices/:id/print', component: () => import('../pages/billing/Print.vue'), meta: { clinicModule: 'billing', permission: 'billing.view' } },
             { path: 'billing/payments/:id/receipt', component: () => import('../pages/billing/Print.vue'), meta: { clinicModule: 'billing', permission: 'billing.view' } },
@@ -223,7 +224,6 @@ const router = createRouter({
             { path: 'reports/appointments/no-shows', component: AppointmentsStatusesReport, meta: { clinicModule: 'reports' } },
             ...[
                 ['consultations', 'Consultations'],
-                ['billing/invoices/create', 'New Invoice'],
             ].map(([path, title]) => ({ path, component: ModuleAccess, meta: { title, clinicModule: path.split('/')[0], create: path.endsWith('/create') } })),
         ] },
         { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },

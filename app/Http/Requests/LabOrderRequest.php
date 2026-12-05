@@ -41,12 +41,13 @@ class LabOrderRequest extends FormRequest
             'clinical_indication' => 'nullable|string|max:4000',
             'notes' => 'nullable|string|max:4000',
             'items' => 'required|array|min:1|max:50',
-            'items.*' => 'array:lab_test_id,test_name,test_code,category,specimen_type,instructions',
+            'items.*' => 'array:lab_test_id,test_name,test_code,category,specimen_type,unit_price,instructions',
             'items.*.lab_test_id' => 'nullable|integer',
             'items.*.test_name' => 'required|string|max:255',
             'items.*.test_code' => 'nullable|string|max:50',
             'items.*.category' => 'nullable|string|max:100',
             'items.*.specimen_type' => 'nullable|string|max:100',
+            'items.*.unit_price' => 'nullable|numeric|decimal:0,2|min:0|max:9999999.99',
             'items.*.instructions' => 'nullable|string|max:2000',
         ];
     }

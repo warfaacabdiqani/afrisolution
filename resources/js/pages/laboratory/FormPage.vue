@@ -30,6 +30,7 @@ const emptyItem = (preset = {}) => ({
     test_code: preset.code || '',
     category: preset.category || '',
     specimen_type: preset.specimen_type || '',
+    unit_price: preset.price ?? '',
     instructions: '',
 });
 
@@ -112,7 +113,7 @@ async function save(print = false) {
     busy.value = true;
     error.value = null;
 
-    const fields = ['lab_test_id', 'test_name', 'test_code', 'category', 'specimen_type', 'instructions'];
+    const fields = ['lab_test_id', 'test_name', 'test_code', 'category', 'specimen_type', 'unit_price', 'instructions'];
     const data = {
         ...form,
         appointment_id: form.appointment_id || null,

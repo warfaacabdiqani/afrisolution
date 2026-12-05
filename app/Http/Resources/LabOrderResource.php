@@ -17,6 +17,8 @@ class LabOrderResource extends JsonResource
         ]) + [
             'order_date' => $order->order_date->toDateString(),
             'editable' => $order->status === 'ordered',
+            'invoice_id' => $order->relationLoaded('invoice') ? $order->invoice?->id : null,
+            'estimated_total' => number_format((float) $order->items->sum('unit_price'), 2, '.', ''),
             'patient' => [
                 'id' => $order->patient->id,
                 'full_name' => $order->patient->full_name,
@@ -37,7 +39,7 @@ class LabOrderResource extends JsonResource
             ],
             'appointment' => $order->appointment?->only(['id', 'appointment_number', 'starts_at']),
             'items' => $order->items->map->only([
-                'id', 'lab_test_id', 'test_name', 'test_code', 'category', 'specimen_type', 'instructions',
+                'id', 'lab_test_id', 'test_name', 'test_code', 'category', 'specimen_type', 'unit_price', 'instructions',
             ]),
         ];
     }

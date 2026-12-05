@@ -21,7 +21,7 @@ class LabOrderService
     public function find(array $c, int $id): LabOrder
     {
         return $this->visible($c)
-            ->with(['items', 'patient', 'doctor.specialties', 'branch', 'appointment'])
+            ->with(['items', 'patient', 'doctor.specialties', 'branch', 'appointment', 'invoice'])
             ->findOrFail($id);
     }
 
@@ -97,7 +97,9 @@ class LabOrderService
                     $item['test_code'] = $item['test_code'] ?? $test->code;
                     $item['category'] = $item['category'] ?? $test->category;
                     $item['specimen_type'] = $item['specimen_type'] ?? $test->specimen_type;
+                    $item['unit_price'] = $item['unit_price'] ?? $test->price ?? 0;
                 }
+                $item['unit_price'] = $item['unit_price'] ?? 0;
                 $order->items()->create($item);
             }
 

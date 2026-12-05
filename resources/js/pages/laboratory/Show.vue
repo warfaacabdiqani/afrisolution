@@ -1,15 +1,17 @@
 <script setup>
 import { ref, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useClinicContextStore } from '../../stores/clinicContext';
 import { useLaboratoryStore } from '../../stores/laboratory';
 import { laboratoryService as service } from '../../services/laboratory';
+import { billingApi } from '../../services/billing';
 import LabStatusBadge from '../../components/laboratory/LabStatusBadge.vue';
 import LabOrderActions from '../../components/laboratory/LabOrderActions.vue';
 import FormErrors from '../../components/ui/FormErrors.vue';
 import '../../../css/prescriptions.css';
 
 const route = useRoute();
+const router = useRouter();
 const context = useClinicContextStore();
 const store = useLaboratoryStore();
 
@@ -18,6 +20,21 @@ const options = ref(null);
 const history = ref(null);
 const error = ref(null);
 const busy = ref(true);
+const invoicing = ref(false);
+
+async function createInvoice() {
+    if (invoicing.value || !order.value) return;
+    invoicing.value = true;
+    error.value = null;
+    try {
+        const res = await billingApi.createFromLabOrder(order.value.id, { headers: context.headers() });
+        await router.push(`/app/billing/invoices/${res.data.data.id}`);
+    } catch (e) {
+        error.value = e;
+    } finally {
+        invoicing.value = false;
+    }
+}
 
 async function load(message) {
     busy.value = true;
@@ -64,6 +81,16 @@ onMounted(() => load());
                 </div>
             </div>
             <div class="rx-row-actions">
+                <RouterLink v-if="order.invoice_id && context.allowed('billing')" class="btn-secondary" :to="`/app/billing/invoices/${order.invoice_id}`">View Invoice</RouterLink>
+                <button
+                    v-else-if="order.status === 'ordered' && context.allowed('billing') && context.can('billing.create')"
+                    type="button"
+                    class="btn-secondary"
+                    :disabled="invoicing"
+                    @click="createInvoice"
+                >
+                    {{ invoicing ? 'Creating Invoice…' : 'Create Invoice' }}
+                </button>
                 <RouterLink v-if="context.can('laboratory.print')" class="btn-secondary" :to="`/app/laboratory/${order.id}/print`">Print Request</RouterLink>
                 <RouterLink v-if="order.editable && context.can('laboratory.update')" class="btn" :to="`/app/laboratory/${order.id}/edit`">Edit</RouterLink>
                 <LabOrderActions :order="order" @changed="load" />
@@ -118,6 +145,7 @@ onMounted(() => load());
                             <th>Code</th>
                             <th>Category</th>
                             <th>Specimen Type</th>
+                            <th>Price</th>
                             <th>Instructions</th>
                         </tr>
                     </thead>
@@ -128,6 +156,7 @@ onMounted(() => load());
                             <td>{{ item.test_code || '—' }}</td>
                             <td>{{ options?.categories?.[item.category] || item.category || '—' }}</td>
                             <td>{{ options?.specimen_types?.[item.specimen_type] || item.specimen_type || '—' }}</td>
+                            <td>{{ Number(item.unit_price || 0).toFixed(2) }}</td>
                             <td>{{ item.instructions || '—' }}</td>
                         </tr>
                     </tbody>

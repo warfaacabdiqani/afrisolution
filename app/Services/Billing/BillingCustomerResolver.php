@@ -19,10 +19,10 @@ class BillingCustomerResolver
         return [$definition['column'], $customer->id];
     }
 
-    public function resolve(Tenant $tenant, string $type, ?int $id, int $branchId, ?string $customerName = null): array
+    public function resolve(Tenant $tenant, string $type, ?int $id, int $branchId, ?string $customerName = null, bool $allowWalkIn = false): array
     {
         if ($type === 'walk_in') {
-            if (!app(BusinessProfileService::class)->moduleEnabled($tenant, 'pharmacy')) {
+            if (! $allowWalkIn && !app(BusinessProfileService::class)->moduleEnabled($tenant, 'pharmacy')) {
                 throw ValidationException::withMessages(['customer' => 'Walk-in pharmacy sales are not available for this business.']);
             }
             $name = trim((string) ($customerName ?? ''));

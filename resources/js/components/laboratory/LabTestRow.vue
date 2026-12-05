@@ -45,6 +45,9 @@ function chooseTest(test) {
     props.item.test_code = test.code || '';
     props.item.category = test.category || '';
     props.item.specimen_type = test.specimen_type || '';
+    if (test.price !== undefined && test.price !== null) {
+        props.item.unit_price = test.price;
+    }
     results.value = [];
 }
 
@@ -58,6 +61,7 @@ async function addToCatalog() {
             code: props.item.test_code || null,
             category: props.item.category || null,
             specimen_type: props.item.specimen_type || null,
+            price: props.item.unit_price ? Number(props.item.unit_price) : 0,
         })).data.data;
         chooseTest(saved);
     } catch (e) {
@@ -111,7 +115,11 @@ onUnmounted(() => {
                     <option v-for="(label, key) in options?.specimen_types" :key="key" :value="key">{{ label }}</option>
                 </select>
             </label>
-            <label class="field md:col-span-3">
+            <label class="field">
+                Price
+                <input v-model="item.unit_price" type="number" min="0" step="0.01" max="9999999.99" placeholder="0.00">
+            </label>
+            <label class="field md:col-span-2">
                 Instructions / Specimen Notes (optional)
                 <input v-model="item.instructions" maxlength="2000" placeholder="e.g. Fasting sample required">
             </label>

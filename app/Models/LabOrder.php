@@ -43,4 +43,9 @@ class LabOrder extends Model
     {
         return $this->belongsTo(Appointment::class);
     }
+
+    public function invoice()
+    {
+        return $this->hasOne(BillingInvoice::class, 'source_id')->where('source_type', 'lab_order');
+    }
 }

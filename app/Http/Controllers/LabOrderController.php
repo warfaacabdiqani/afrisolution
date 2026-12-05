@@ -72,7 +72,7 @@ class LabOrderController extends Controller
 
         return LabOrderResource::collection(
             $this->filtered($r, $c, $s)
-                ->with(['items', 'patient', 'doctor.specialties', 'branch', 'appointment'])
+                ->with(['items', 'patient', 'doctor.specialties', 'branch', 'appointment', 'invoice'])
                 ->orderByDesc('order_date')
                 ->orderByDesc('id')
                 ->paginate($r->integer('per_page', 20))
@@ -185,7 +185,7 @@ class LabOrderController extends Controller
                 ->where(fn ($q) => $q->where('name', 'like', '%'.$search.'%')->orWhere('code', 'like', '%'.$search.'%'))
                 ->orderBy('name')
                 ->limit(30)
-                ->get(['id', 'name', 'code', 'category', 'specimen_type']),
+                ->get(['id', 'name', 'code', 'category', 'specimen_type', 'price']),
         ]);
     }
 
@@ -198,7 +198,9 @@ class LabOrderController extends Controller
             'code' => 'nullable|string|max:50',
             'category' => 'nullable|string|max:100',
             'specimen_type' => 'nullable|string|max:100',
+            'price' => 'nullable|numeric|decimal:0,2|min:0|max:9999999.99',
         ]);
+        $d['price'] = $d['price'] ?? 0;
 
         return response()->json(['data' => LabTest::create($d)], 201);
     }

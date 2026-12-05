@@ -150,10 +150,17 @@ Route::middleware(['auth:sanctum', 'email.verified'])->prefix('v1')->group(funct
     });
     Route::prefix('billing')->middleware(['platform.available','tenant'])->group(function () {
         Route::get('reports/summary', [\App\Http\Controllers\BillingReportController::class, 'summary']);
+        Route::get('reports/export', [\App\Http\Controllers\BillingReportController::class, 'export']);
+        Route::get('customers', [\App\Http\Controllers\BillingController::class, 'customers']);
+        Route::get('pending', [\App\Http\Controllers\BillingController::class, 'pending']);
+        Route::post('sources/{sourceType}/{sourceId}/invoice', [\App\Http\Controllers\BillingController::class, 'fromSource'])->whereNumber('sourceId');
         Route::get('invoices', [\App\Http\Controllers\BillingController::class, 'index']);
+        Route::post('invoices', [\App\Http\Controllers\BillingController::class, 'store']);
         Route::get('invoices/{id}', [\App\Http\Controllers\BillingController::class, 'show'])->whereNumber('id');
         Route::get('invoices/{id}/print', [\App\Http\Controllers\BillingController::class, 'invoicePrint'])->whereNumber('id');
+        Route::post('invoices/{id}/void', [\App\Http\Controllers\BillingController::class, 'voidInvoice'])->whereNumber('id');
         Route::get('payments/{id}/receipt', [\App\Http\Controllers\BillingController::class, 'receipt'])->whereNumber('id');
+        Route::post('payments/{id}/refund', [\App\Http\Controllers\BillingController::class, 'refund'])->whereNumber('id');
         Route::post('invoices/{id}/payments', [\App\Http\Controllers\BillingController::class, 'payment'])->whereNumber('id');
     });
     Route::prefix('salon')->middleware(['platform.available','tenant'])->group(function () {
@@ -226,6 +233,7 @@ Route::middleware(['auth:sanctum', 'email.verified'])->prefix('v1')->group(funct
         Route::get('laboratory/orders/{order}', [\App\Http\Controllers\LabOrderController::class, 'show'])->whereNumber('order');
         Route::put('laboratory/orders/{order}', [\App\Http\Controllers\LabOrderController::class, 'update'])->whereNumber('order');
         Route::post('laboratory/orders/{order}/cancel', [\App\Http\Controllers\LabOrderController::class, 'cancel'])->whereNumber('order');
+        Route::post('laboratory/orders/{order}/invoice', [\App\Http\Controllers\BillingController::class, 'fromLabOrder'])->whereNumber('order');
         Route::get('laboratory/orders/{order}/activity', [\App\Http\Controllers\LabOrderController::class, 'activity'])->whereNumber('order');
         Route::get('laboratory/orders/{order}/print', \App\Http\Controllers\LabOrderPrintController::class)->whereNumber('order');
         Route::get('appointments/options', [\App\Http\Controllers\AppointmentController::class, 'options']);
