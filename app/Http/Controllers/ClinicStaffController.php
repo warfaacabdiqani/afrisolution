@@ -233,11 +233,15 @@ class ClinicStaffController extends Controller
         }
 
         if (! empty($data['branch_id'])) {
-            $query->whereExists(function ($q) use ($data, $context) {
-                $q->from('branch_memberships as bm')
-                    ->whereColumn('bm.membership_id', 'tm.id')
-                    ->where('bm.tenant_id', $context['clinic']->id)
-                    ->where('bm.branch_id', (int) $data['branch_id']);
+            $branchId = (int) $data['branch_id'];
+            $query->where(function ($q) use ($branchId, $context) {
+                $q->where('tm.all_branches', true)
+                    ->orWhereExists(function ($sub) use ($branchId, $context) {
+                        $sub->from('branch_memberships as bm')
+                            ->whereColumn('bm.membership_id', 'tm.id')
+                            ->where('bm.tenant_id', $context['clinic']->id)
+                            ->where('bm.branch_id', $branchId);
+                    });
             });
         }
 
@@ -252,11 +256,16 @@ class ClinicStaffController extends Controller
             return [
                 'id' => $member->id,
                 'staff_number' => $member->staff_number ?? $this->staffNumber((int) $member->id),
+                'first_name' => $member->first_name,
+                'middle_name' => $member->middle_name,
+                'last_name' => $member->last_name,
                 'name' => $member->name,
                 'email' => $member->email,
                 'phone' => $member->phone,
+                'job_title' => $member->job_title,
                 'role' => $member->role,
                 'status' => $member->status,
+                'all_branches' => (bool) $member->all_branches,
                 'branches' => $branchNames,
                 'branch_ids' => $branchIds,
                 'primary_branch' => $branchNames[0] ?? null,
@@ -269,6 +278,9 @@ class ClinicStaffController extends Controller
             ];
         })->all();
 
+        $totalMembers = DB::table('tenant_memberships')->where('tenant_id', $context['clinic']->id)->count();
+        $activeMembers = DB::table('tenant_memberships')->where('tenant_id', $context['clinic']->id)->where('status', 'active')->count();
+
         return response()->json([
             'data' => $items,
             'meta' => [
@@ -280,12 +292,12 @@ class ClinicStaffController extends Controller
                 'to' => $members->lastItem(),
             ],
             'stats' => [
-                'total' => $members->total(),
-                'active' => DB::table('tenant_memberships')->where('tenant_id', $context['clinic']->id)->where('status', 'active')->count(),
+                'total' => $totalMembers,
+                'active' => $activeMembers,
                 'inactive' => DB::table('tenant_memberships')->where('tenant_id', $context['clinic']->id)->where('status', 'inactive')->count(),
                 'suspended' => DB::table('tenant_memberships')->where('tenant_id', $context['clinic']->id)->where('status', 'suspended')->count(),
                 'admins' => DB::table('tenant_memberships')->where('tenant_id', $context['clinic']->id)->whereIn('role', ['owner', 'admin', 'management'])->count(),
-                'available_seats' => max(0, ($context['limits']['member_limit'] ?? 0) - DB::table('tenant_memberships')->where('tenant_id', $context['clinic']->id)->where('status', 'active')->count()),
+                'available_seats' => max(0, ($context['limits']['member_limit'] ?? 0) - $activeMembers),
             ],
         ]);
     }
@@ -465,10 +477,10 @@ class ClinicStaffController extends Controller
             ->where('id', $staff)
             ->update($updates);
 
-        if (array_key_exists('branch_ids', $data)) {
+        if (! empty($data['all_branches']) || array_key_exists('branch_ids', $data)) {
             DB::table('branch_memberships')->where('tenant_id', $context['clinic']->id)->where('membership_id', $staff)->delete();
 
-            if (! $data['all_branches'] && ! empty($data['branch_ids'])) {
+            if (empty($data['all_branches']) && ! empty($data['branch_ids'])) {
                 foreach ($data['branch_ids'] as $branchId) {
                     DB::table('branch_memberships')->insert([
                         'tenant_id' => $context['clinic']->id,

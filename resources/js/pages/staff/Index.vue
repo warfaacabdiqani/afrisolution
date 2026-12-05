@@ -93,13 +93,21 @@ function paramsFromFilters() {
     );
 }
 
+function queryFromFilters() {
+    const params = paramsFromFilters();
+    if (filters.branch_id === '') {
+        params.branch_id = 'all';
+    }
+    return params;
+}
+
 async function load() {
     await store.list(paramsFromFilters());
 }
 
 function apply(page = 1) {
     filters.page = String(page);
-    router.replace({ query: paramsFromFilters() });
+    router.replace({ query: queryFromFilters() });
 }
 
 function search() {
@@ -168,6 +176,9 @@ watch(
     () => route.query,
     (query) => {
         Object.assign(filters, defaults, query);
+        if (query.branch_id === 'all') {
+            filters.branch_id = '';
+        }
         load();
     },
     { immediate: true },

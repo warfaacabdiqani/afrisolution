@@ -1,0 +1,134 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\PlatformService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class ClinicStaffBranchFilterTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createClinic(): array
+    {
+        $actor = User::factory()->create();
+        $plan = Plan::create([
+            'name' => 'Professional',
+            'branch_limit' => 5,
+            'member_limit' => 20,
+            'trial_days' => 14,
+            'features' => ['multi_branch' => true],
+        ]);
+
+        $tenant = app(PlatformService::class)->createTenant([
+            'name' => 'Staff Branch Clinic',
+            'slug' => 'staff-branch-clinic',
+            'timezone' => 'Africa/Nairobi',
+            'plan_id' => $plan->id,
+            'owner_name' => 'Clinic Owner',
+            'owner_email' => 'owner@staffbranch.test',
+            'owner_password' => 'SecurePass12345',
+        ], $actor->id);
+
+        $owner = User::where('email', 'owner@staffbranch.test')->firstOrFail();
+
+        return [$tenant, $owner];
+    }
+
+    private function selectClinic(Tenant $tenant, User $user): void
+    {
+        $this->withHeader('Origin', 'http://localhost')
+            ->actingAs($user)
+            ->postJson('/api/v1/session/clinic', ['clinic_id' => $tenant->id])
+            ->assertOk();
+    }
+
+    public function test_branch_filter_includes_branch_assigned_and_all_branches_staff(): void
+    {
+        [$tenant, $owner] = $this->createClinic();
+        $mainBranchId = (int) DB::table('branches')->where('tenant_id', $tenant->id)->value('id');
+        $secondBranchId = (int) DB::table('branches')->insertGetId([
+            'tenant_id' => $tenant->id,
+            'name' => 'Downtown Branch',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->selectClinic($tenant, $owner);
+
+        // Staff assigned ONLY to Main Branch
+        $mainStaff = $this->withHeader('Origin', 'http://localhost')->postJson('/api/v1/clinic/staff', [
+            'first_name' => 'Main',
+            'last_name' => 'Only',
+            'email' => 'main.only@staffbranch.test',
+            'role' => 'receptionist',
+            'all_branches' => false,
+            'branch_ids' => [$mainBranchId],
+        ])->assertCreated()->json('data');
+
+        // Staff assigned ONLY to Downtown Branch
+        $downtownStaff = $this->withHeader('Origin', 'http://localhost')->postJson('/api/v1/clinic/staff', [
+            'first_name' => 'Downtown',
+            'last_name' => 'Only',
+            'email' => 'downtown.only@staffbranch.test',
+            'role' => 'nurse',
+            'all_branches' => false,
+            'branch_ids' => [$secondBranchId],
+        ])->assertCreated()->json('data');
+
+        // Owner has all_branches = true; Main Branch filter returns Owner + Main Only (2), excludes Downtown Only
+        $mainRes = $this->getJson('/api/v1/clinic/staff?branch_id=' . $mainBranchId)
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('stats.total', 3)
+            ->assertJsonPath('stats.active', 3)
+            ->assertJsonPath('stats.available_seats', 17);
+
+        $mainEmails = collect($mainRes->json('data'))->pluck('email')->all();
+        $this->assertContains('owner@staffbranch.test', $mainEmails);
+        $this->assertContains('main.only@staffbranch.test', $mainEmails);
+        $this->assertNotContains('downtown.only@staffbranch.test', $mainEmails);
+
+        $ownerRow = collect($mainRes->json('data'))->firstWhere('email', 'owner@staffbranch.test');
+        $this->assertTrue($ownerRow['all_branches']);
+
+        // Downtown Branch filter returns Owner + Downtown Only (2), excludes Main Only
+        $downtownRes = $this->getJson('/api/v1/clinic/staff?branch_id=' . $secondBranchId)
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('stats.total', 3);
+
+        $downtownEmails = collect($downtownRes->json('data'))->pluck('email')->all();
+        $this->assertContains('owner@staffbranch.test', $downtownEmails);
+        $this->assertContains('downtown.only@staffbranch.test', $downtownEmails);
+        $this->assertNotContains('main.only@staffbranch.test', $downtownEmails);
+
+        // No branch filter returns all 3
+        $this->getJson('/api/v1/clinic/staff')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 3);
+
+        // Updating Downtown Only to all_branches = true clears branch_memberships and includes them in Main Branch
+        $this->withHeader('Origin', 'http://localhost')
+            ->putJson('/api/v1/clinic/staff/' . $downtownStaff['id'], [
+                'all_branches' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.all_branches', true);
+
+        $this->assertDatabaseMissing('branch_memberships', [
+            'tenant_id' => $tenant->id,
+            'membership_id' => $downtownStaff['id'],
+        ]);
+
+        $this->getJson('/api/v1/clinic/staff?branch_id=' . $mainBranchId)
+            ->assertOk()
+            ->assertJsonPath('meta.total', 3);
+    }
+}
