@@ -97,6 +97,8 @@ class ClinicStaffBranchFilterTest extends TestCase
 
         $ownerRow = collect($mainRes->json('data'))->firstWhere('email', 'owner@staffbranch.test');
         $this->assertTrue($ownerRow['all_branches']);
+        $this->assertSame('Clinic', $ownerRow['first_name']);
+        $this->assertSame('Owner', $ownerRow['last_name']);
 
         // Downtown Branch filter returns Owner + Downtown Only (2), excludes Main Only
         $downtownRes = $this->getJson('/api/v1/clinic/staff?branch_id=' . $secondBranchId)
@@ -148,5 +150,43 @@ class ClinicStaffBranchFilterTest extends TestCase
         $this->assertContains('staff.view', $data['staff_permissions']);
         $this->assertContains('clinic_settings.view', $data['settings_permissions']);
         $this->assertContains('support.tickets.view_clinic', $data['support_permissions']);
+    }
+
+    public function test_updating_staff_password_allows_login_with_new_password(): void
+    {
+        [$tenant, $owner] = $this->createClinic();
+        $mainBranchId = (int) DB::table('branches')->where('tenant_id', $tenant->id)->value('id');
+        $this->selectClinic($tenant, $owner);
+
+        $created = $this->withHeader('Origin', 'http://localhost')->postJson('/api/v1/clinic/staff', [
+            'first_name' => 'Amina',
+            'last_name' => 'Hassan',
+            'email' => 'amina.pass@staffbranch.test',
+            'role' => 'doctor',
+            'all_branches' => false,
+            'branch_ids' => [$mainBranchId],
+            'password' => 'InitialPass123!',
+        ])->assertCreated()->json('data');
+
+        $this->withHeader('Origin', 'http://localhost')
+            ->putJson('/api/v1/clinic/staff/' . $created['id'], [
+                'first_name' => 'Amina',
+                'last_name' => 'Hassan',
+                'password' => 'NewSecretPass123!',
+            ])
+            ->assertOk();
+
+        // Blank password update should preserve the existing password
+        $this->withHeader('Origin', 'http://localhost')
+            ->putJson('/api/v1/clinic/staff/' . $created['id'], [
+                'first_name' => 'Amina',
+                'last_name' => 'Hassan',
+                'password' => '',
+            ])
+            ->assertOk();
+
+        $user = User::where('email', 'amina.pass@staffbranch.test')->firstOrFail();
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('NewSecretPass123!', $user->password));
+        $this->assertFalse(\Illuminate\Support\Facades\Hash::check('InitialPass123!', $user->password));
     }
 }

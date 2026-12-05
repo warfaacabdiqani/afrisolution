@@ -161,12 +161,31 @@ function closeForm() {
     currentTab.value = 'list';
 }
 
+function splitName(fullName = '') {
+    const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+    return {
+        first_name: parts[0] || '',
+        middle_name: parts.length > 2 ? parts.slice(1, -1).join(' ') : '',
+        last_name: parts.length > 1 ? parts[parts.length - 1] : '',
+    };
+}
+
+function samePermissions(a = [], b = []) {
+    const left = [...new Set(a)].sort();
+    const right = [...new Set(b)].sort();
+    return left.length === right.length && left.every((val, idx) => val === right[idx]);
+}
+
 function populateForm(member) {
+    const fallback = splitName(member.name);
+    const hasCustomPermissions = Array.isArray(member.permissions)
+        && (!Array.isArray(member.default_permissions) || !samePermissions(member.permissions, member.default_permissions));
+
     editingId.value = member.id;
     Object.assign(staffForm, {
-        first_name: member.first_name || '',
-        middle_name: member.middle_name || '',
-        last_name: member.last_name || '',
+        first_name: member.first_name || fallback.first_name,
+        middle_name: member.middle_name || fallback.middle_name,
+        last_name: member.last_name || fallback.last_name,
         email: member.email || '',
         phone: member.phone || '',
         job_title: member.job_title || '',
@@ -174,7 +193,7 @@ function populateForm(member) {
         status: member.status || 'active',
         all_branches: Boolean(member.all_branches),
         branch_ids: Array.isArray(member.branch_ids) ? [...member.branch_ids] : [],
-        permissions: Array.isArray(member.permissions) ? [...member.permissions] : [],
+        permissions: hasCustomPermissions ? [...member.permissions] : [],
         password: '',
         doctor_id: '',
     });

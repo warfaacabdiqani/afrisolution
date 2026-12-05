@@ -68,6 +68,17 @@ class ClinicStaffController extends Controller
             ->all();
     }
 
+    private function resolveNameParts(object $member, ?string $fallbackName = null): array
+    {
+        $parts = preg_split('/\s+/', trim((string) ($fallbackName ?? $member->name ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        $first = $member->first_name ?: ($parts[0] ?? null);
+        $middle = $member->middle_name ?: (count($parts) > 2 ? implode(' ', array_slice($parts, 1, -1)) : null);
+        $last = $member->last_name ?: (count($parts) > 1 ? $parts[count($parts) - 1] : null);
+
+        return [$first, $middle, $last];
+    }
+
     private function buildPayload(int $tenantId, object $membership, array $branches): array
     {
         $user = User::findOrFail($membership->user_id);
@@ -77,12 +88,14 @@ class ClinicStaffController extends Controller
             ->select('id', 'doctor_number', 'first_name', 'middle_name', 'last_name', 'status')
             ->first();
 
+        [$firstName, $middleName, $lastName] = $this->resolveNameParts($membership, $user->name);
+
         return [
             'id' => $membership->id,
             'staff_number' => $membership->staff_number ?? $this->staffNumber((int) $membership->id),
-            'first_name' => $membership->first_name ?? (isset($user->name) ? explode(' ', trim($user->name))[0] : null),
-            'middle_name' => $membership->middle_name ?? null,
-            'last_name' => $membership->last_name ?? (count(explode(' ', trim($user->name))) > 1 ? implode(' ', array_slice(explode(' ', trim($user->name)), 1)) : null),
+            'first_name' => $firstName,
+            'middle_name' => $middleName,
+            'last_name' => $lastName,
             'name' => $user->name,
             'email' => $user->email,
             'phone' => $membership->phone ?? null,
@@ -265,13 +278,14 @@ class ClinicStaffController extends Controller
         $items = collect($members->items())->map(function ($member) use ($assignments, $branches) {
             $branchIds = $assignments->get($member->id, collect())->pluck('branch_id')->all();
             $branchNames = collect($branches)->filter(fn ($branch) => in_array((int) $branch->id, $branchIds, true))->pluck('name')->all();
+            [$firstName, $middleName, $lastName] = $this->resolveNameParts($member);
 
             return [
                 'id' => $member->id,
                 'staff_number' => $member->staff_number ?? $this->staffNumber((int) $member->id),
-                'first_name' => $member->first_name,
-                'middle_name' => $member->middle_name,
-                'last_name' => $member->last_name,
+                'first_name' => $firstName,
+                'middle_name' => $middleName,
+                'last_name' => $lastName,
                 'name' => $member->name,
                 'email' => $member->email,
                 'phone' => $member->phone,
@@ -436,6 +450,7 @@ class ClinicStaffController extends Controller
             'permissions' => ['nullable', 'array'],
             'permissions.*' => ['string'],
             'doctor_id' => ['nullable', 'integer', Rule::exists('doctors', 'id')->where('tenant_id', $context['clinic']->id)],
+            'password' => ['nullable', 'string', 'min:8'],
         ]);
 
         if (isset($data['all_branches']) || array_key_exists('branch_ids', $data)) {
@@ -448,6 +463,10 @@ class ClinicStaffController extends Controller
 
         if (isset($data['email'])) {
             $user->email = $data['email'];
+        }
+
+        if (! empty($data['password'])) {
+            $user->password = $data['password'];
         }
 
         if (isset($data['first_name']) || isset($data['middle_name']) || isset($data['last_name'])) {
