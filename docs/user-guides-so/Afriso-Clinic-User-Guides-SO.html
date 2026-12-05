@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Afriso-Clinic — Buug-gacmeedyada Doorarka oo Dhamaystiran (Af-Soomaali)</title>
+  <style>
+  :root {
+    --brand: #006d64;
+    --brand-dark: #004e47;
+    --brand-light: #e6f4f1;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --bg: #f8fafc;
+    --warn-bg: #fffbeb;
+    --warn-border: #f59e0b;
+    --info-bg: #f0fdfa;
+    --info-border: #0d9488;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    margin: 0;
+    padding: 0;
+    line-height: 1.62;
+    font-size: 14.5px;
+  }
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: #0f172a;
+    color: #fff;
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.15);
+  }
+  .toolbar-title { font-weight: 700; font-size: 15px; }
+  .toolbar-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .toolbar a, .toolbar button {
+    background: var(--brand);
+    color: #fff;
+    border: 0;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .toolbar a.secondary { background: #334155; }
+  .toolbar button:hover, .toolbar a:hover { opacity: .92; }
+
+  .page-wrap {
+    max-width: 960px;
+    margin: 28px auto;
+    background: #fff;
+    padding: 44px 52px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, .05);
+  }
+  .cover {
+    border-bottom: 3px solid var(--brand);
+    padding-bottom: 24px;
+    margin-bottom: 28px;
+  }
+  .eyebrow {
+    display: inline-block;
+    background: var(--brand-light);
+    color: var(--brand-dark);
+    font-weight: 700;
+    font-size: 11.5px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-size: 28px;
+    line-height: 1.2;
+    margin: 6px 0 10px;
+    color: var(--ink);
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 15.5px;
+    margin: 0 0 14px;
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .meta-pill {
+    font-size: 12px;
+    background: #f1f5f9;
+    color: #334155;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+  }
+  h2 {
+    font-size: 19px;
+    color: var(--brand-dark);
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 6px;
+    margin: 28px 0 12px;
+    break-after: avoid;
+  }
+  h3 {
+    font-size: 15.5px;
+    color: var(--ink);
+    margin: 18px 0 8px;
+    break-after: avoid;
+  }
+  p { margin: 8px 0 12px; }
+  ul, ol { margin: 8px 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code {
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 1.5px 5px;
+    border-radius: 4px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13px;
+    border: 1px solid #e2e8f0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0 18px;
+    font-size: 13.5px;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 9px 11px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--brand-light);
+    color: var(--brand-dark);
+    font-weight: 700;
+  }
+  tr { break-inside: avoid; }
+  .callout {
+    border-left: 4px solid var(--info-border);
+    background: var(--info-bg);
+    padding: 12px 15px;
+    border-radius: 0 8px 8px 0;
+    margin: 14px 0;
+    break-inside: avoid;
+  }
+  .callout.warn {
+    border-left-color: var(--warn-border);
+    background: var(--warn-bg);
+  }
+  .callout strong { display: block; margin-bottom: 4px; }
+  .toc {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 18px 0 28px;
+  }
+  .toc h2 { margin-top: 0; border-bottom: 0; padding-bottom: 0; }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .toc-card {
+    display: block;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .toc-card strong { color: var(--brand-dark); display: block; font-size: 14px; }
+  .toc-card small { color: var(--muted); font-size: 12px; }
+  .role-section {
+    margin-top: 36px;
+  }
+  .role-divider {
+    page-break-before: always;
+    break-before: page;
+  }
+  .footer-note {
+    margin-top: 32px;
+    padding-top: 14px;
+    border-top: 1px solid #e2e8f0;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  @media print {
+    body { background: #fff; font-size: 12.5px; }
+    .toolbar { display: none !important; }
+    .page-wrap {
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+      border-radius: 0;
+    }
+    a { color: inherit; text-decoration: none; }
+    @page {
+      size: A4 portrait;
+      margin: 15mm 14mm 16mm 14mm;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-title">Afriso-Clinic (AFRI SOLUTION) — Hagaha Isticmaalaha</div>
+    <div class="toolbar-actions">
+      
+      <a class="secondary" href="#toc">Tusmada Doorarka</a>
+      <button type="button" onclick="window.print()">Daabac / Kaydi PDF</button>
+    </div>
+  </div>
+  <main class="page-wrap">
+    <header class="cover">
+      <span class="eyebrow">Hagaha Dhamaystiran · Dhammaan Doorarka</span>
+      <h1>Buug-gacmeedyada Isticmaalka Afriso-Clinic</h1>
+      <p class="subtitle">Hagayaal gaar-gaar u kala saaran door kasta oo shaqaale ah (Owner/Admin, Receptionist, Doctor, Nurse, Pharmacist, Cashier, Management, Salon Staff, iyo Platform Admin) — qaab HTML iyo PDF la daabacan karo.</p>
+      <div class="meta-row">
+        <span class="meta-pill">Nidaamka: Afriso-Clinic / AFRI SOLUTION</span>
+        <span class="meta-pill">Luqadda: Af-Soomaali</span>
+        <span class="meta-pill">Qaab: La daabacan karo (A4 Print / PDF)</span>
+      </div>
+    </header>
+    
+  <section id="toc" class="toc">
+    <h2>Tusmada Buug-gacmeedyada Doorarka (Role-by-Role Manuals)</h2>
+    <p>Guji door kasta si aad ugu booddo qaybtiisa, ama si toos ah u daabac dhammaan buugga adigoo gujinaya <strong>Daabac / Kaydi PDF</strong>.</p>
+    <div class="toc-grid">
+      
+        <a class="toc-card" href="#role-1">
+          <strong>1. Buug-gacmeedka Mulkiilaha & Maamulaha (Owner & Admin)</strong>
+          <small>Mulkiilaha Ganacsiga (Owner) & Maamulaha (Admin) · (<code>owner / admin</code>)</small>
+        </a>
+      
+        <a class="toc-card" href="#role-2">
+          <strong>2. Buug-gacmeedka Soo-dhaweynta (Receptionist)</strong>
+          <small>Shaqaalaha Miiska Soo-dhaweynta (Front Desk / Reception) · (<code>receptionist</code>)</small>
+        </a>
+      
+        <a class="toc-card" href="#role-3">
+          <strong>3. Buug-gacmeedka Takhtarka (Doctor / Dentist)</strong>
+          <small>Takhaatiirta Guud & Takhaatiirta Ilkaha (Doctors & Dentists) · (<code>doctor</code>)</small>
+        </a>
+      
+        <a class="toc-card" href="#role-4">
+          <strong>4. Buug-gacmeedka Kalkaalisada (Nurse)</strong>
+          <small>Kalkaaliyeyaasha Caafimaadka (Nurses) · (<code>nurse</code>)</small>
+        </a>
+      
+        <a class="toc-card" href="#role-5">
+          <strong>5. Buug-gacmeedka Farmashiistaha (Pharmacist)</strong>
+          <small>Farmashiistayaasha (Pharmacists) · (<code>pharmacist</code>)</small>
+        </a>
+      
+        <a class="toc-card" href="#role-6">
+          <strong>6. Buug-gacmeedka Khasnajiga (Cashier)</strong>
+          <small>Khasnajiyeyaasha & Qaybta Lacag-qabashada (Cashiers / Billing) · (<code>cashier</code>)</small>
+        </a>
+      
+        <a class="toc-card" href="#role-7">
+          <strong>7. Buug-gacmeedka Maamulka & Warbixinnada (Management)</strong>
+          <small>Maamulayaasha Hawlgallada & Kormeerayaasha (Management) · (<code>management</code>)</small>
+        </a>
+      
+        <a class="toc-card" href="#role-8">
+          <strong>8. Buug-gacmeedka Shaqaalaha Guud & Beauty Salon</strong>
+          <small>Shaqaalaha Salon-ka (Stylists / Reception) & Shaqaalaha Guud (Staff) · (<code>staff / beauty-salon</code>)</small>
+        </a>
+      
+        <a class="toc-card" href="#role-9">
+          <strong>9. Buug-gacmeedka Maamulaha Guud ee Platform-ka (SaaS Platform Admin)</strong>
+          <small>Maamulayaasha Guud ee Nidaamka (Platform Administrators) · (<code>platform_admin</code>)</small>
+        </a>
+      
+    </div>
+  </section>
+  <section>
+    <h2>Guudmarka Noocyada Ganacsiga (Business Types)</h2>
+    <table>
+      <thead>
+        <tr><th>Nooca Ganacsiga</th><th>Koodhka</th><th>Qaybaha U Furan</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Healthcare / Clinic</strong> (<code>clinic</code>)</td><td><code>CLN</code></td><td>Patients, Appointments, Doctors, Consultations, Prescriptions, Laboratory, Pharmacy, Billing, Reports, Staff, Settings, Support</td></tr>
+        <tr><td><strong>Dental Clinic</strong> (<code>dental</code>)</td><td><code>DEN</code></td><td>Dhammaan qaybaha Clinic + Dental Procedures &amp; Dental Chart &amp; Plans</td></tr>
+        <tr><td><strong>Beauty Salon</strong> (<code>beauty-salon</code>)</td><td><code>SAL</code></td><td>Clients, Appointments (Salon &amp; Business Hours), Stylists, Services &amp; Categories, Billing, Reports, Staff, Settings, Support</td></tr>
+        <tr><td><strong>Stadium / Sports Facility</strong> (<code>stadium</code>)</td><td><code>STD</code></td><td>Dashboard, Billing, Reports, Staff, Support, Settings</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="role-1" class="role-section role-divider">
+    <span class="eyebrow">Qaybta 1 · Doorka: owner / admin</span>
+    <h1 style="font-size:24px; margin-top:6px;">Buug-gacmeedka Mulkiilaha & Maamulaha (Owner & Admin)</h1>
+    <p class="subtitle">Hagaha dhamaystiran ee maamulka guud, shaqaalaha, dejinta nidaamka, iyo kormeerka hawlgallada.</p>
+    <div class="meta-row" style="margin-bottom: 14px;">
+      <span class="meta-pill"><strong>Cidda loogu talagalay:</strong> Mulkiilaha Ganacsiga (Owner) & Maamulaha (Admin)</span>
+      <span class="meta-pill">Dashboard</span><span class="meta-pill">Patients / Clients</span><span class="meta-pill">Appointments</span><span class="meta-pill">Doctors / Stylists</span><span class="meta-pill">Consultations</span><span class="meta-pill">Prescriptions</span><span class="meta-pill">Laboratory</span><span class="meta-pill">Dental</span><span class="meta-pill">Pharmacy</span><span class="meta-pill">Billing</span><span class="meta-pill">Reports</span><span class="meta-pill">Staff</span><span class="meta-pill">WhatsApp</span><span class="meta-pill">Settings</span><span class="meta-pill">Support</span>
+    </div>
+    
+      <div class="callout">
+        <strong>Awoodda Doorkan:</strong>
+        Doorka <code>owner</code> ama <code>admin</code> wuxuu leeyahay oggolaansho buuxa (<code>*</code>) oo dhammaan qaybaha ganacsiga (iyadoo ku xiran nooca ganacsigaaga iyo qorshaha rukunkaaga).
+      </div>
+
+      
+  <h2>1. Gelitaanka Nidaamka &amp; Beddelidda Laanta</h2>
+  <ol>
+    <li>Fur bogga gelitaanka (<code>/app/login</code>) oo geli Email-ka iyo Password-ka uu maamuluhu kuu sameeyay (ama aad isku diiwaangelisay).</li>
+    <li>Haddii akoonkaagu ku xiran yahay in ka badan hal ganacsi, dooro ganacsiga aad ka shaqaynayso ama guji <code>Switch Business</code> (<code>/app/clinics</code>).</li>
+    <li>Haddii rugtaadu leedahay laamo badan, ka hubi laanta firfircoon dhinaca kore ee bidix (<strong>Branch Switcher</strong>) si aad u hubiso inaad ku jirto laanta saxda ah.</li>
+    <li><strong>Amniga Session-ka:</strong> Haddii aadan nidaamka isticmaalin muddo dheer (sida 120 daqiiqo), nidaamku si otomaatig ah ayuu kuu saarayaa si xogta bukaannada loo ilaaliyo.</li>
+  </ol>
+
+
+      <h2>2. Tallaabooyinka Bilowga ah (Initial Setup)</h2>
+      <p>Kahor inta aadan shaqaalaha hawlgelin, hubi dejinta hoose adigoo gelaya <code>Settings</code> (<code>/app/settings/general</code>):</p>
+      <ol>
+        <li><strong>General:</strong> Xaqiiji magaca ganacsiga, taleefanka, ciwaanka, <code>Timezone</code>, iyo lacagta (<code>Currency</code>: sida <code>USD</code>, <code>SOS</code>, <code>KES</code>, <code>ETB</code>).</li>
+        <li><strong>Branding:</strong> Soo geli Logo-ga weyn, Logo-ga yar, Logo-ga rasiidka/qaansheegta/warqadda daawada, iyo Shaabadda (<code>Stamp</code>).</li>
+        <li><strong>Branches:</strong> Haddii aad leedahay laamo badan, ku dar qaybta <code>Branches</code>.</li>
+        <li><strong>Documents:</strong> Qor qoraallada kore iyo kuwa hoose ee warqadaha (Headers &amp; Footers) oo ku hubi <code>Document Previews</code>.</li>
+        <li><strong>Patient, Appointments, Clinical, Pharmacy &amp; Billing Settings:</strong> Deji horgalayaasha lambarrada (<code>PAT-</code>, <code>INV-</code>, <code>RCT-</code>), canshuurta (<code>Tax Rate %</code>), khidmadda la-tashiga, iyo hababka lacag-bixinta ee furan (<code>Cash</code>, <code>Card</code>, <code>Mobile Money</code>, <code>Bank Transfer</code>).</li>
+      </ol>
+
+      <h2>3. Maamulka Shaqaalaha &amp; Oggolaanshaha (<code>/app/staff</code>)</h2>
+      <ol>
+        <li>Fur <code>Users / Staff</code> oo guji <code>Add Staff Member</code>.</li>
+        <li>Geli xogta shaqaalaha, Password-ka bilowga ah, iyo Doorka (<code>receptionist</code>, <code>doctor</code>, <code>nurse</code>, <code>pharmacist</code>, <code>cashier</code>, <code>management</code>, <code>staff</code>, ama <code>admin</code>).</li>
+        <li><strong>Laamaha:</strong> Dooro inuu galo dhammaan laamaha (<code>All Branches</code>) ama laamo gaar ah oo keliya.</li>
+        <li><strong>Oggolaansho Gaar ah (Custom Permissions):</strong> Waxaad si gaar ah u shidi kartaa ama u damin kartaa oggolaanshooyin gaar ah (tusaale: u furista Takhtarka <code>dental.procedures.manage</code> ama furista adeegyada Salon-ka).</li>
+        <li>Haddii shaqaale baxo ama password ilaawo, isticmaal <code>Deactivate</code> ama <code>Reset Password</code>.</li>
+      </ol>
+
+      <h2>4. Maamulka Kormeerka &amp; Hawlgallada</h2>
+      <ul>
+        <li><strong>Dashboard (<code>/app/dashboard</code>):</strong> Kormeer ballamaha maanta, bukaannada cusub, iyo tirokoobka laanta.</li>
+        <li><strong>Clinical &amp; Patient Care:</strong> Waxaad gali kartaa Bukaannada, Ballamaha, Takhaatiirta, La-tashiyada, Warqadaha Daawada, Shaybaarka, iyo (haddii ay tahay Dental) Qaybta Ilkaha.</li>
+        <li><strong>Pharmacy &amp; Billing:</strong> Waxaad kormeeri kartaa kaydka daawooyinka, iibka POS, alaab-qeybiyeyaasha, qaansheegyada, lacag-bixinnada, iyo warbixinnada lacagta.</li>
+        <li><strong>Reports (<code>/app/reports</code>):</strong> Soo saar warbixinnada bukaannada, ballamaha, caafimaadka, takhaatiirta, daawada, farmashiyaha, iyo biilasha.</li>
+        <li><strong>WhatsApp (<code>/app/whatsapp/messages</code>):</strong> Haddii qorshahaagu taageero, ku xir Meta WhatsApp qaybta <code>Settings → Integrations</code>, soo deji <code>Templates</code>, ulana soco fariimaha macaamiisha.</li>
+        <li><strong>Subscription (<code>/app/settings/subscription</code>):</strong> La soco muddada tijaabada/rukunka iyo xadka tirada laamaha iyo shaqaalaha.</li>
+      </ul>
+
+      
+  <h2>Caawinta &amp; Taageerada (Help &amp; Support)</h2>
+  <ul>
+    <li>Fur <code>Help &amp; Support</code> (<code>/app/support</code>) si aad u akhrisato maqaallada hagaha (<strong>Articles</strong>) iyo su'aalaha badanaa la isweydiiyo (<strong>FAQs</strong>).</li>
+    <li>Haddii aad la kulanto cilad farsamo, guji <code>Support Tickets</code> → abuur tikidh cusub adigoo soo raacinaya faahfaahinta iyo sawir haddii loo baahdo.</li>
+  </ul>
+
+    
+  </section>
+
+
+  <section id="role-2" class="role-section role-divider">
+    <span class="eyebrow">Qaybta 2 · Doorka: receptionist</span>
+    <h1 style="font-size:24px; margin-top:6px;">Buug-gacmeedka Soo-dhaweynta (Receptionist)</h1>
+    <p class="subtitle">Hagaha diiwaangelinta bukaannada, qabashada ballamaha, soo-dhaweynta (Check-in), iyo daabacaadda codsiyada shaybaarka.</p>
+    <div class="meta-row" style="margin-bottom: 14px;">
+      <span class="meta-pill"><strong>Cidda loogu talagalay:</strong> Shaqaalaha Miiska Soo-dhaweynta (Front Desk / Reception)</span>
+      <span class="meta-pill">Dashboard</span><span class="meta-pill">Patients</span><span class="meta-pill">Appointments</span><span class="meta-pill">Doctors (View & Schedule)</span><span class="meta-pill">Laboratory (View & Print)</span><span class="meta-pill">Help & Support</span>
+    </div>
+    
+      <div class="callout">
+        <strong>Awoodaha Ugu Muhiimsan ee Doorkan:</strong>
+        Soo-dhaweyntu waxay maamushaa diiwaangelinta bukaannada, ballamaha dhammaan takhaatiirta, soo-dhaweynta bukaanka yimaada (Check-in), iyo daabacaadda warqadaha shaybaarka.
+      </div>
+      <div class="callout warn">
+        <strong>Xaddidaadda Caadiga ah:</strong>
+        Doorka <code>receptionist</code> si caadi ah uma furi karo taariikhda xanuunnada bukaanka (<code>Medical History</code>), warqadaha daawada, farmashiyaha, ama biilasha (ilaa maamuluhu u furo oggolaansho dheeraad ah).
+      </div>
+
+      
+  <h2>1. Gelitaanka Nidaamka &amp; Beddelidda Laanta</h2>
+  <ol>
+    <li>Fur bogga gelitaanka (<code>/app/login</code>) oo geli Email-ka iyo Password-ka uu maamuluhu kuu sameeyay (ama aad isku diiwaangelisay).</li>
+    <li>Haddii akoonkaagu ku xiran yahay in ka badan hal ganacsi, dooro ganacsiga aad ka shaqaynayso ama guji <code>Switch Business</code> (<code>/app/clinics</code>).</li>
+    <li>Haddii rugtaadu leedahay laamo badan, ka hubi laanta firfircoon dhinaca kore ee bidix (<strong>Branch Switcher</strong>) si aad u hubiso inaad ku jirto laanta saxda ah.</li>
+    <li><strong>Amniga Session-ka:</strong> Haddii aadan nidaamka isticmaalin muddo dheer (sida 120 daqiiqo), nidaamku si otomaatig ah ayuu kuu saarayaa si xogta bukaannada loo ilaaliyo.</li>
+  </ol>
+
+
+      <h2>2. Diiwaangelinta &amp; Cusboonaysiinta Bukaannada (<code>/app/patients</code>)</h2>
+      <ol>
+        <li><strong>Raadinta Bukaanka:</strong> Kahor inta aadan diiwaangelin qof cusub, ka raadi magaca, taleefanka, ama lambarka bukaanka (tusaale <code>PAT-000001</code>) si looga fogaado in hal qof laba jeer la qoro.</li>
+        <li><strong>Diiwaangelinta Bukaan Cusub:</strong> Guji <code>Add Patient</code>, buuxi magaca saddexan, jinsiga, da'da/taariikhda dhalashada, kooxda dhiigga (haddii la yaqaan), taleefanka, ciwaanka, iyo qofka lagala xiriiro xaaladda degdegga ah, kadibna guji Save.</li>
+        <li><strong>Wax-ka-beddelka Xogta:</strong> Fur bogga bukaanka oo guji <code>Edit Patient</code> si aad u saxdo taleefanka ama ciwaanka.</li>
+      </ol>
+
+      <h2>3. Qabashada &amp; Maamulka Ballamaha (<code>/app/appointments</code>)</h2>
+      <ol>
+        <li><strong>Aragga Jadwalka:</strong> Isticmaal badhamada <code>Day</code>, <code>Week</code>, <code>Month</code>, <code>Schedule</code>, ama <code>Doctor View</code> si aad u aragto ballamaha laanta.</li>
+        <li><strong>Ballan Cusub / Walk-In:</strong>
+          <ul>
+            <li>Guji <code>+ New Appointment</code> (ama <code>+ Walk-In Appointment</code> haddii bukaanku goobta joogo).</li>
+            <li>Dooro Bukaanka, Takhtarka, iyo Nooca Ballanta.</li>
+            <li>Dooro taariikhda, kadibna ka dooro <strong>Wakhtiyada Bannaan (Available Slots)</strong> ee uu nidaamku kuu soo saaray.</li>
+          </ul>
+        </li>
+        <li><strong>Xaqiijinta Ballanta (<code>Confirm</code>):</strong> Marka bukaanka taleefan lagula xiriiro, fur ballanta oo guji <code>Confirm</code>.</li>
+        <li><strong>Soo-dhaweynta Marka uu Yimaado (<code>Check In</code>):</strong> Marka bukaanku yimaado rugta caafimaadka, fur ballantiisa oo guji <code>Check In</code> si takhtarku u ogaado in bukaanku diyaar yahay.</li>
+        <li><strong>Dib-u-dhigid ama Joojin:</strong>
+          <ul>
+            <li>Guji <code>Reschedule Appointment</code> si aad u beddesho taariikhda, saacadda, ama takhtarka.</li>
+            <li>Guji <code>Cancel</code> (oo qor sababta) haddii bukaanku baajiyo, ama <code>No Show</code> haddii uusan imaan.</li>
+          </ul>
+        </li>
+      </ol>
+
+      <h2>4. Hubinta Jadwalka Takhaatiirta (<code>/app/doctors</code>)</h2>
+      <ul>
+        <li>Fur <code>Doctors / Clinicians</code> si aad u aragto takhaatiirta jooga maanta, takhasusyadooda, jadwalkooda shaqada (<code>Schedule</code>), iyo maalmaha ay fasaxa ku maqan yihiin.</li>
+      </ul>
+
+      <h2>5. Aragga &amp; Daabacaadda Codsiyada Shaybaarka (<code>/app/laboratory</code>)</h2>
+      <ul>
+        <li>Waxaad ka arki kartaa codsiyada shaybaarka ee takhaatiirta oo dhan, waxaadna u daabici kartaa bukaanka adigoo gujinaya <code>Print Request</code>.</li>
+      </ul>
+
+      
+  <h2>Caawinta &amp; Taageerada (Help &amp; Support)</h2>
+  <ul>
+    <li>Fur <code>Help &amp; Support</code> (<code>/app/support</code>) si aad u akhrisato maqaallada hagaha (<strong>Articles</strong>) iyo su'aalaha badanaa la isweydiiyo (<strong>FAQs</strong>).</li>
+    <li>Haddii aad la kulanto cilad farsamo, guji <code>Support Tickets</code> → abuur tikidh cusub adigoo soo raacinaya faahfaahinta iyo sawir haddii loo baahdo.</li>
+  </ul>
+
+    
+  </section>
+
+
+  <section id="role-3" class="role-section role-divider">
+    <span class="eyebrow">Qaybta 3 · Doorka: doctor</span>
+    <h1 style="font-size:24px; margin-top:6px;">Buug-gacmeedka Takhtarka (Doctor / Dentist)</h1>
+    <p class="subtitle">Hagaha kulammada bukaan-aragtida, taariikhda caafimaadka, qorista daawada, dalbashada shaybaarka, iyo jaantuska ilkaha.</p>
+    <div class="meta-row" style="margin-bottom: 14px;">
+      <span class="meta-pill"><strong>Cidda loogu talagalay:</strong> Takhaatiirta Guud & Takhaatiirta Ilkaha (Doctors & Dentists)</span>
+      <span class="meta-pill">Dashboard</span><span class="meta-pill">Patients (History & Documents)</span><span class="meta-pill">Appointments (Own)</span><span class="meta-pill">Consultations</span><span class="meta-pill">Prescriptions</span><span class="meta-pill">Laboratory</span><span class="meta-pill">Dental (Dental Clinic)</span>
+    </div>
+    
+      <div class="callout">
+        <strong>Awoodaha Ugu Muhiimsan ee Doorkan:</strong>
+        Takhtarku wuxuu arkaa ballamaha loo qabtay, wuxuu bilaabaa oo dhammeeyaa la-tashiga, wuxuu maamulaa taariikhda caafimaadka &amp; faylasha bukaanka, wuxuu qoraa warqadaha daawada &amp; shaybaarka, wuxuuna (Dental Clinic) ku shaqeeyaa Jaantuska Ilkaha &amp; Qorshayaasha Daawaynta.
+      </div>
+
+      
+  <h2>1. Gelitaanka Nidaamka &amp; Beddelidda Laanta</h2>
+  <ol>
+    <li>Fur bogga gelitaanka (<code>/app/login</code>) oo geli Email-ka iyo Password-ka uu maamuluhu kuu sameeyay (ama aad isku diiwaangelisay).</li>
+    <li>Haddii akoonkaagu ku xiran yahay in ka badan hal ganacsi, dooro ganacsiga aad ka shaqaynayso ama guji <code>Switch Business</code> (<code>/app/clinics</code>).</li>
+    <li>Haddii rugtaadu leedahay laamo badan, ka hubi laanta firfircoon dhinaca kore ee bidix (<strong>Branch Switcher</strong>) si aad u hubiso inaad ku jirto laanta saxda ah.</li>
+    <li><strong>Amniga Session-ka:</strong> Haddii aadan nidaamka isticmaalin muddo dheer (sida 120 daqiiqo), nidaamku si otomaatig ah ayuu kuu saarayaa si xogta bukaannada loo ilaaliyo.</li>
+  </ol>
+
+
+      <h2>2. Socodsiinta Ballamaha &amp; La-tashiga (<code>/app/appointments</code> &amp; <code>/app/consultations</code>)</h2>
+      <ol>
+        <li>Ka hubi ballamaha maanta bogga <code>Dashboard</code> ama <code>Appointments</code> (waxaad arki kartaa ballamaha kuu gaarka ah).</li>
+        <li>Marka soo-dhaweyntu bukaanka u qabato <code>Checked In</code>, fur ballanta oo guji <strong><code>Start Consultation</code></strong>.</li>
+        <li>Markaad dhammayso aragtida bukaanka, guji <strong><code>Complete</code></strong> si ballantu u xiranto (una diyaar noqoto biil-samaynta).</li>
+      </ol>
+
+      <h2>3. Diiwaanka Bukaanka, Taariikhda Caafimaadka &amp; Faylasha (<code>/app/patients/:id</code>)</h2>
+      <ul>
+        <li><strong>Digniinta Xasaasiyadda:</strong> Had iyo jeer fiiri calaamadda casaanka ah ee dusha sare haddii bukaanku leeyahay <code>Severe allergies</code>.</li>
+        <li><strong><code>Medical History</code>:</strong> Ku dar ama cusboonaysii Xasaasiyadaha (<code>Allergies</code>) iyo Xaaladaha Caafimaad (<code>Conditions</code>).</li>
+        <li><strong><code>Documents</code>:</strong> Soo geli (<code>Upload</code>) ama soo deji sawirrada/warbixinnada caafimaad ee bukaanka.</li>
+      </ul>
+
+      <h2>4. Qorista Warqadaha Daawada (<code>/app/prescriptions</code>)</h2>
+      <ol>
+        <li>Guji <code>Create Prescription</code> (toos bogga Prescriptions ama gudaha bogga bukaanka).</li>
+        <li>Dooro Bukaanka iyo Ballanta, qor <code>Clinical indication / Diagnosis</code>, iyo taariikhda dhicitaanka warqadda.</li>
+        <li>Ku dar daawo kasta: Magaca daawada, <code>Strength</code>, <code>Dose</code>, <code>Route</code> (Oral, IV, IM, iwm.), <code>Frequency</code> (Daily, BID, TID, QID, PRN, Custom), <code>Duration</code>, <code>Quantity</code>, iyo tilmaamaha.</li>
+        <li>Kaydi warqadda. Waxaad gujin kartaa <code>Print</code> si aad u daabacdo, ama <strong><code>Send to Pharmacy</code></strong> si farmashiyuhu isla markiiba u arko oo u bixiyo daawada.</li>
+      </ol>
+
+      <h2>5. Dalbashada Baaritaannada Shaybaarka (<code>/app/laboratory</code>)</h2>
+      <ol>
+        <li>Guji <code>Create Lab Order</code>.</li>
+        <li>Dooro Bukaanka, Ballanta, iyo Mudnaanta (<code>Routine</code>, <code>Urgent</code>, ama <code>STAT</code>).</li>
+        <li>Ka dooro baaritaannada liiska diyaarsan (sida <code>CBC</code>, <code>Malaria</code>, <code>FBS</code>, <code>HbA1c</code>, <code>Urinalysis</code>, <code>Widal</code>, <code>LFT</code>, <code>RFT</code>) ama ku dar baaritaan cusub haddii loo baahdo.</li>
+        <li>Guji Save, kadibna daabac (<code>Print Request</code>) haddii bukaan laga rabo.</li>
+      </ol>
+
+      <h2>6. Qaybta Ilkaha — Dental Clinic Keliya (<code>Patient → Dental Chart &amp; Plans</code>)</h2>
+      <ol>
+        <li><strong>Jaantuska Ilkaha (<code>Tooth Chart</code>):</strong> Dooro iligga (Waaweyn <code>1–32</code> ama Carruur <code>A–T</code>), dhinacyada iligga (<code>M, D, O, I, B, L</code>), iyo xaaladda (<code>Caries</code>, <code>Restoration</code>, <code>Crown</code>, <code>Missing</code>, <code>Fracture</code>, <code>Implant</code>, <code>Root canal treated</code>, iwm.). Wixii qalad ah ku sax <code>Mark entered in error</code> adigoo qoraya sababta.</li>
+        <li><strong>Qorshaha Daawaynta (<code>Treatment Plan</code>):</strong> Abuur qorshe <code>Draft</code> ah, ku dar adeegyada ilkaha, lambarka booqashada (<code>Visit 1, 2...</code>), iyo qiimaha. Marka bukaanku oggolaado, guji <strong><code>Accept Plan</code></strong>.</li>
+        <li><strong>Dhammaystirka Daawaynta:</strong> Marka adeegga la fuliyo, guji <strong><code>Complete</code></strong> oo ku xir ballanta; waxay toos ugu darsamaysaa taariikhda iligga.</li>
+      </ol>
+      <p><em>Fiiro gaar ah:</em> Ku darista adeegyada cusub ee <code>Dental Procedures</code> (<code>/app/dental/procedures</code>) waxay u baahan tahay oggolaanshaha <code>dental.procedures.manage</code> oo maamuluhu furi karo.</p>
+
+      
+  <h2>Caawinta &amp; Taageerada (Help &amp; Support)</h2>
+  <ul>
+    <li>Fur <code>Help &amp; Support</code> (<code>/app/support</code>) si aad u akhrisato maqaallada hagaha (<strong>Articles</strong>) iyo su'aalaha badanaa la isweydiiyo (<strong>FAQs</strong>).</li>
+    <li>Haddii aad la kulanto cilad farsamo, guji <code>Support Tickets</code> → abuur tikidh cusub adigoo soo raacinaya faahfaahinta iyo sawir haddii loo baahdo.</li>
+  </ul>
+
+    
+  </section>
+
+
+  <section id="role-4" class="role-section role-divider">
+    <span class="eyebrow">Qaybta 4 · Doorka: nurse</span>
+    <h1 style="font-size:24px; margin-top:6px;">Buug-gacmeedka Kalkaalisada (Nurse)</h1>
+    <p class="subtitle">Hagaha soo-dhaweynta bukaannada (Check-in), diiwaangelinta taariikhda caafimaadka, la socodka la-tashiyada, iyo shaybaarka.</p>
+    <div class="meta-row" style="margin-bottom: 14px;">
+      <span class="meta-pill"><strong>Cidda loogu talagalay:</strong> Kalkaaliyeyaasha Caafimaadka (Nurses)</span>
+      <span class="meta-pill">Dashboard</span><span class="meta-pill">Patients (View & Medical History)</span><span class="meta-pill">Appointments (View All & Check-In)</span><span class="meta-pill">Consultations (View)</span><span class="meta-pill">Laboratory (View & Print)</span><span class="meta-pill">Help & Support</span>
+    </div>
+    
+      <div class="callout">
+        <strong>Awoodaha Ugu Muhiimsan ee Doorkan:</strong>
+        Kalkaalisadu waxay aragtaa dhammaan ballamaha laanta, waxay diyaarisaa bukaanka yimaada (<code>Check In</code>), waxayna diiwaangelisaa taariikhda caafimaadka iyo xasaasiyadaha bukaanka kahor inta uusan takhtarku arag.
+      </div>
+
+      
+  <h2>1. Gelitaanka Nidaamka &amp; Beddelidda Laanta</h2>
+  <ol>
+    <li>Fur bogga gelitaanka (<code>/app/login</code>) oo geli Email-ka iyo Password-ka uu maamuluhu kuu sameeyay (ama aad isku diiwaangelisay).</li>
+    <li>Haddii akoonkaagu ku xiran yahay in ka badan hal ganacsi, dooro ganacsiga aad ka shaqaynayso ama guji <code>Switch Business</code> (<code>/app/clinics</code>).</li>
+    <li>Haddii rugtaadu leedahay laamo badan, ka hubi laanta firfircoon dhinaca kore ee bidix (<strong>Branch Switcher</strong>) si aad u hubiso inaad ku jirto laanta saxda ah.</li>
+    <li><strong>Amniga Session-ka:</strong> Haddii aadan nidaamka isticmaalin muddo dheer (sida 120 daqiiqo), nidaamku si otomaatig ah ayuu kuu saarayaa si xogta bukaannada loo ilaaliyo.</li>
+  </ol>
+
+
+      <h2>2. Soo-dhaweynta &amp; Diyaarinta Bukaanka (<code>/app/appointments</code>)</h2>
+      <ol>
+        <li>Fur <code>Appointments</code> si aad u aragto ballamaha maanta ee dhammaan takhaatiirta.</li>
+        <li>Marka bukaanku soo xaadiro, fur ballantiisa oo guji <strong><code>Check In</code></strong> si loo geliyo safka sugitaanka takhtarka.</li>
+      </ol>
+
+      <h2>3. Cusboonaysiinta Taariikhda Caafimaadka (<code>/app/patients/:id/medical-history</code>)</h2>
+      <ol>
+        <li>Ka raadi bukaanka qaybta <code>Patients</code> oo fur faylkiisa.</li>
+        <li>Gal tab-ka <strong><code>Medical History</code></strong>.</li>
+        <li>Diiwaangeli ama cusboonaysii:
+          <ul>
+            <li><strong>Allergies:</strong> Xasaasiyadaha daawada ama cuntada iyo heerka darnaanta (<code>mild</code>, <code>moderate</code>, <code>severe</code>).</li>
+            <li><strong>Conditions:</strong> Xaaladaha caafimaad ee joogtada ah (sida Dhiigkarka, Sonkorta, Neefta) iyo xusuus-qorka kalkaalisada.</li>
+          </ul>
+        </li>
+      </ol>
+
+      <h2>4. La-tashiyada &amp; Shaybaarka</h2>
+      <ul>
+        <li><strong><code>Consultations</code> (<code>/app/consultations</code>):</strong> La soco bukaannada sugaya (<code>Waiting</code>), kuwa ku jira la-tashiga (<code>In Consultation</code>), iyo kuwa dhammaaday.</li>
+        <li><strong><code>Laboratory</code> (<code>/app/laboratory</code>):</strong> Arag dhammaan codsiyada shaybaarka ee takhaatiirta oo daabac warqadda codsiga (<code>Print Request</code>) markii loo baahdo.</li>
+      </ul>
+
+      
+  <h2>Caawinta &amp; Taageerada (Help &amp; Support)</h2>
+  <ul>
+    <li>Fur <code>Help &amp; Support</code> (<code>/app/support</code>) si aad u akhrisato maqaallada hagaha (<strong>Articles</strong>) iyo su'aalaha badanaa la isweydiiyo (<strong>FAQs</strong>).</li>
+    <li>Haddii aad la kulanto cilad farsamo, guji <code>Support Tickets</code> → abuur tikidh cusub adigoo soo raacinaya faahfaahinta iyo sawir haddii loo baahdo.</li>
+  </ul>
+
+    
+  </section>
+
+
+  <section id="role-5" class="role-section role-divider">
+    <span class="eyebrow">Qaybta 5 · Doorka: pharmacist</span>
+    <h1 style="font-size:24px; margin-top:6px;">Buug-gacmeedka Farmashiistaha (Pharmacist)</h1>
+    <p class="subtitle">Hagaha bixinta daawooyinka (FEFO), iibka miiska (Walk-in POS), maamulka kaydka & batches, alaab-qeybiyeyaasha, iyo biilasha farmashiyaha.</p>
+    <div class="meta-row" style="margin-bottom: 14px;">
+      <span class="meta-pill"><strong>Cidda loogu talagalay:</strong> Farmashiistayaasha (Pharmacists)</span>
+      <span class="meta-pill">Dashboard</span><span class="meta-pill">Pharmacy (All 7 Tabs)</span><span class="meta-pill">Prescriptions (View, Dispense, Print)</span><span class="meta-pill">Billing (Invoices & Payments)</span><span class="meta-pill">Help & Support</span>
+    </div>
+    
+      <div class="callout">
+        <strong>Awoodaha Ugu Muhiimsan ee Doorkan:</strong>
+        Farmashiistuhu wuxuu maamulaa dhammaan 7-da qaybood ee Farmashiyaha (oo laan-laan u shaqeeya), wuxuu bixiyaa warqadaha daawada ee takhaatiirta isagoo adeegsanaya nidaamka <strong>FEFO</strong>, wuxuuna qaadi karaa lacagaha iibka farmashiyaha.
+      </div>
+
+      
+  <h2>1. Gelitaanka Nidaamka &amp; Beddelidda Laanta</h2>
+  <ol>
+    <li>Fur bogga gelitaanka (<code>/app/login</code>) oo geli Email-ka iyo Password-ka uu maamuluhu kuu sameeyay (ama aad isku diiwaangelisay).</li>
+    <li>Haddii akoonkaagu ku xiran yahay in ka badan hal ganacsi, dooro ganacsiga aad ka shaqaynayso ama guji <code>Switch Business</code> (<code>/app/clinics</code>).</li>
+    <li>Haddii rugtaadu leedahay laamo badan, ka hubi laanta firfircoon dhinaca kore ee bidix (<strong>Branch Switcher</strong>) si aad u hubiso inaad ku jirto laanta saxda ah.</li>
+    <li><strong>Amniga Session-ka:</strong> Haddii aadan nidaamka isticmaalin muddo dheer (sida 120 daqiiqo), nidaamku si otomaatig ah ayuu kuu saarayaa si xogta bukaannada loo ilaaliyo.</li>
+  </ol>
+
+
+      <h2>2. Bixinta Warqadaha Daawada — Dispensing Queue (<code>/app/pharmacy/queue</code>)</h2>
+      <ol>
+        <li>Eeg warqadaha daawada ee ay takhaatiirtu soo direen (<code>Send to Pharmacy</code>).</li>
+        <li>Guji <strong><code>Dispense</code></strong> warqadda aad rabto inaad bixiso.</li>
+        <li>Geli tirada la bixinayo daawo kasta (waxaad bixin kartaa tirada oo dhan ama qayb ka mid ah — <code>Partially Dispensed</code>).</li>
+        <li>Nidaamku wuxuu si otomaatig ah daawada uga jarayaa <strong>Batch-ka ugu hor dhacaya (FEFO: First Expired, First Out)</strong>.</li>
+        <li>Waxaad sidoo kale ka daabacan kartaa warqadda daawada qaybta <code>Prescriptions</code> (<code>Print</code>).</li>
+      </ol>
+
+      <h2>3. Iibka Degdegga ah — Walk-in POS (<code>/app/pharmacy/pos</code>)</h2>
+      <ol>
+        <li>Dooro nooca macmiilka: <strong>Walk-in</strong> (macmiil cusub) ama ka raadi bukaan horay u diiwaangashan (<code>Find</code>).</li>
+        <li>Ka dooro daawooyinka <code>Counter Catalog</code> ama ku dar shay gaar ah adigoo gujinaya <code>+ Custom Item</code>.</li>
+        <li>Gaariga iibka (<code>Checkout Cart</code>) ku hubi tirada, geli qiimo-dhimis (<code>Discount</code>) haddii ay jirto, dooro habka lacag-bixinta (<code>Cash</code>, <code>Card</code>, <code>Mobile Money</code>, <code>Bank Transfer</code>), iyo in isla hadda la bixiyay (<code>Pay now</code>).</li>
+        <li>Dhammaystir iibka si uu kaydka uga go'o, rasiidna u soo baxo.</li>
+      </ol>
+
+      <h2>4. Maamulka Kaydka &amp; Batches (<code>/app/pharmacy/inventory</code>)</h2>
+      <ul>
+        <li><strong><code>Medicine Catalog</code>:</strong> Ku dar daawo cusub (<code>+ Add Medicine</code>) ama wax ka beddel xogta daawo jirta.</li>
+        <li><strong><code>Batches (FEFO)</code>:</strong> Ku dar kayd cusub (<code>+ Add Batch Stock</code>) adigoo gelinaya <code>Batch Number</code>, <code>Expiry Date</code>, tirada, iyo qiimaha. Isticmaal <code>Adjust Batch</code> haddii la saxayo tiro khaldan ama daawo dhacday/jabtay.</li>
+        <li><strong><code>Stock Ledger</code>:</strong> Kormeer taariikhda daawo kasta oo soo gashay ama baxday.</li>
+      </ul>
+
+      <h2>5. Digniinaha Kaydka, Alaab-qeybiyeyaasha &amp; Soo-iibsiga</h2>
+      <ul>
+        <li><strong><code>Stock Alerts</code> (<code>/app/pharmacy/alerts</code>):</strong> Hubi maalin walba daawooyinka yaraanaya/dhammaaday (<code>Low &amp; Out-of-Stock</code>) iyo kuwa dhicitaankoodu dhow yahay ama dhacay (<code>Near-Expiry &amp; Expired</code>).</li>
+        <li><strong><code>Suppliers</code> (<code>/app/pharmacy/suppliers</code>):</strong> Diiwaangeli shirkadaha/bakhaarrada laga soo iibsado daawooyinka.</li>
+        <li><strong><code>Purchases</code> (<code>/app/pharmacy/purchases</code>):</strong> Abuur dalab cusub (<code>+ New Purchase Order</code>). Marka alaabtu timaado, guji <strong><code>Receive Stock</code></strong> adigoo gelinaya tirada, <code>Batch Number</code>, iyo <code>Expiry Date</code> si ay toos ugu biiraan kaydka.</li>
+      </ul>
+
+      <h2>6. Iibka &amp; Biilasha Farmashiyaha (<code>/app/pharmacy/sales</code> &amp; <code>/app/billing</code>)</h2>
+      <ul>
+        <li>Bogga <code>Billing &amp; Sales</code> waxaad ku maamuli kartaa iibka farmashiyaha (<code>Complete</code>, <code>Cancel</code>, ama <code>Create Invoice</code>).</li>
+        <li>Bogga <code>Billing</code> (<code>/app/billing</code>) waxaad ku qaban kartaa lacag-bixinta qaansheegta (<code>Record Payment</code>) waxaadna ka daabici kartaa rasiidka (<code>View Receipt</code>).</li>
+      </ul>
+
+      
+  <h2>Caawinta &amp; Taageerada (Help &amp; Support)</h2>
+  <ul>
+    <li>Fur <code>Help &amp; Support</code> (<code>/app/support</code>) si aad u akhrisato maqaallada hagaha (<strong>Articles</strong>) iyo su'aalaha badanaa la isweydiiyo (<strong>FAQs</strong>).</li>
+    <li>Haddii aad la kulanto cilad farsamo, guji <code>Support Tickets</code> → abuur tikidh cusub adigoo soo raacinaya faahfaahinta iyo sawir haddii loo baahdo.</li>
+  </ul>
+
+    
+  </section>
+
+
+  <section id="role-6" class="role-section role-divider">
+    <span class="eyebrow">Qaybta 6 · Doorka: cashier</span>
+    <h1 style="font-size:24px; margin-top:6px;">Buug-gacmeedka Khasnajiga (Cashier)</h1>
+    <p class="subtitle">Hagaha qaansheegyada, qabashada lacagaha (Cash, Card, Mobile Money, Bank), lacag-bixinta qaybta ah, daabacaadda rasiidyada, iyo warbixinta biilasha.</p>
+    <div class="meta-row" style="margin-bottom: 14px;">
+      <span class="meta-pill"><strong>Cidda loogu talagalay:</strong> Khasnajiyeyaasha & Qaybta Lacag-qabashada (Cashiers / Billing)</span>
+      <span class="meta-pill">Dashboard</span><span class="meta-pill">Billing (Invoices, Payments, Receipts, Billing Report)</span><span class="meta-pill">Help & Support</span>
+    </div>
+    
+      <div class="callout">
+        <strong>Awoodaha Ugu Muhiimsan ee Doorkan:</strong>
+        Khasnajigu wuxuu maamulaa dhammaan qaansheegyada (<code>Invoices</code>) ka yimaada rugta caafimaadka, ilkaha, farmashiyaha, ama salon-ka, wuxuu diiwaangeliyaa lacag-bixinnada, wuxuuna daabacaa rasiidyada iyo warbixinnada maaliyadeed ee biilasha.
+      </div>
+
+      
+  <h2>1. Gelitaanka Nidaamka &amp; Beddelidda Laanta</h2>
+  <ol>
+    <li>Fur bogga gelitaanka (<code>/app/login</code>) oo geli Email-ka iyo Password-ka uu maamuluhu kuu sameeyay (ama aad isku diiwaangelisay).</li>
+    <li>Haddii akoonkaagu ku xiran yahay in ka badan hal ganacsi, dooro ganacsiga aad ka shaqaynayso ama guji <code>Switch Business</code> (<code>/app/clinics</code>).</li>
+    <li>Haddii rugtaadu leedahay laamo badan, ka hubi laanta firfircoon dhinaca kore ee bidix (<strong>Branch Switcher</strong>) si aad u hubiso inaad ku jirto laanta saxda ah.</li>
+    <li><strong>Amniga Session-ka:</strong> Haddii aadan nidaamka isticmaalin muddo dheer (sida 120 daqiiqo), nidaamku si otomaatig ah ayuu kuu saarayaa si xogta bukaannada loo ilaaliyo.</li>
+  </ol>
+
+
+      <h2>2. Liiska Qaansheegyada &amp; Ilaha Biilasha (<code>/app/billing</code>)</h2>
+      <ul>
+        <li>Fur <code>Billing</code> si aad u aragto dhammaan qaansheegyada laantaada iyo xaaladdooda (<code>unpaid</code>, <code>partial</code>, <code>paid</code>).</li>
+        <li>Qaansheegyadu waxay ka yimaadaan ilo kala duwan: <code>Consultation</code>, <code>Dental Treatment</code>, <code>Pharmacy</code>, ama <code>Salon Appointment</code>.</li>
+        <li><em>Salon-ka Qurxinta:</em> Haddii ballan la dhammeeyay uusan weli qaansheeg lahayn, waxaa laga samayn karaa qaybta <code>Billing Sources</code> ee dusha sare ee bogga Billing.</li>
+      </ul>
+
+      <h2>3. Diiwaangelinta Lacag-bixinta (<code>Record Payment</code>)</h2>
+      <ol>
+        <li>Guji lambarka qaansheegta (tusaale <code>INV-000012</code>) si aad u furto faahfaahinteeda.</li>
+        <li>Hubi wadarta (<code>Total</code>), inta hore loo bixiyay (<code>Paid</code>), iyo hadhaaga (<code>Balance</code>).</li>
+        <li>Qaybta <strong><code>Record Payment</code></strong>:
+          <ul>
+            <li>Geli <strong><code>Amount</code></strong> (lacagta dhan ama qayb ka mid ah haddii rugtu oggoshahay <em>Partial Payments</em>).</li>
+            <li>Dooro <strong><code>Payment Method</code></strong>: <code>Cash</code>, <code>Card</code>, <code>Mobile Money</code>, ama <code>Bank Transfer</code>.</li>
+            <li>Geli <strong><code>Reference</code></strong> (tusaale lambarka dirista Mobile Money ama rasiidka bangiga).</li>
+          </ul>
+        </li>
+        <li>Guji <strong><code>Record Payment</code></strong>.</li>
+      </ol>
+      <div class="callout warn">
+        <strong>Xusuusin Muhiim ah:</strong>
+        Nidaamku toos uma jarayo kaarka bangiga ama taleefanka; wuxuu diiwaangeliyaa oo keliya lacagta aad gacanta ama mobile-ka ku xaqiijisay inay soo dhacday.
+      </div>
+
+      <h2>4. Daabacaadda Qaansheegta &amp; Rasiidka</h2>
+      <ul>
+        <li><strong><code>Print Invoice</code>:</strong> Daabac warqadda biilka oo leh faahfaahinta adeegyada, qiimo-dhimista, iyo canshuurta.</li>
+        <li><strong><code>View Receipt</code>:</strong> Lacag-bixin kasta oo la kaydiyo waxay samaysaa rasiid gaar ah (tusaale <code>RCT-000001</code>) oo aad u daabici karto macmiilka.</li>
+      </ul>
+
+      <h2>5. Warbixinta Biilasha (<code>/app/billing/report</code>)</h2>
+      <ol>
+        <li>Guji badhanka <strong><code>Billing Report</code></strong> ee bogga Billing.</li>
+        <li>Dooro taariikhda (<code>From Date</code> – <code>To Date</code>) iyo laanta.</li>
+        <li>Arag wadarta la qaansheegay (<code>Total Invoiced</code>), wadarta la ururiyay (<code>Total Collected</code>), hadhaaga maqan (<code>Outstanding Balance</code>), iyo lacagta soo gashay hab kasta oo lacag-bixin ah.</li>
+        <li>Guji <strong><code>Print / Save PDF</code></strong> si aad xisaab-xirka maalinlaha ah u daabacdo.</li>
+      </ol>
+
+      
+  <h2>Caawinta &amp; Taageerada (Help &amp; Support)</h2>
+  <ul>
+    <li>Fur <code>Help &amp; Support</code> (<code>/app/support</code>) si aad u akhrisato maqaallada hagaha (<strong>Articles</strong>) iyo su'aalaha badanaa la isweydiiyo (<strong>FAQs</strong>).</li>
+    <li>Haddii aad la kulanto cilad farsamo, guji <code>Support Tickets</code> → abuur tikidh cusub adigoo soo raacinaya faahfaahinta iyo sawir haddii loo baahdo.</li>
+  </ul>
+
+    
+  </section>
+
+
+  <section id="role-7" class="role-section role-divider">
+    <span class="eyebrow">Qaybta 7 · Doorka: management</span>
+    <h1 style="font-size:24px; margin-top:6px;">Buug-gacmeedka Maamulka & Warbixinnada (Management)</h1>
+    <p class="subtitle">Hagaha kormeerka shaqaalaha, takhaatiirta, warbixinnada 7-da qaybood ah, iyo tikidhada caawinta ee rugta.</p>
+    <div class="meta-row" style="margin-bottom: 14px;">
+      <span class="meta-pill"><strong>Cidda loogu talagalay:</strong> Maamulayaasha Hawlgallada & Kormeerayaasha (Management)</span>
+      <span class="meta-pill">Dashboard</span><span class="meta-pill">Doctors (View & Schedule)</span><span class="meta-pill">Reports (All Categories)</span><span class="meta-pill">Staff (View)</span><span class="meta-pill">Help & Support (Clinic Tickets)</span>
+    </div>
+    
+      <div class="callout">
+        <strong>Awoodaha Ugu Muhiimsan ee Doorkan:</strong>
+        Doorka <code>management</code> wuxuu diiradda saaraa kormeerka xogta, warbixinnada, jadwalka takhaatiirta, aragga liiska shaqaalaha, iyo la socodka tikidhada caawinta ee ganacsiga (<code>support.tickets.view_clinic</code>).
+      </div>
+
+      
+  <h2>1. Gelitaanka Nidaamka &amp; Beddelidda Laanta</h2>
+  <ol>
+    <li>Fur bogga gelitaanka (<code>/app/login</code>) oo geli Email-ka iyo Password-ka uu maamuluhu kuu sameeyay (ama aad isku diiwaangelisay).</li>
+    <li>Haddii akoonkaagu ku xiran yahay in ka badan hal ganacsi, dooro ganacsiga aad ka shaqaynayso ama guji <code>Switch Business</code> (<code>/app/clinics</code>).</li>
+    <li>Haddii rugtaadu leedahay laamo badan, ka hubi laanta firfircoon dhinaca kore ee bidix (<strong>Branch Switcher</strong>) si aad u hubiso inaad ku jirto laanta saxda ah.</li>
+    <li><strong>Amniga Session-ka:</strong> Haddii aadan nidaamka isticmaalin muddo dheer (sida 120 daqiiqo), nidaamku si otomaatig ah ayuu kuu saarayaa si xogta bukaannada loo ilaaliyo.</li>
+  </ol>
+
+
+      <h2>2. Kormeerka Dashboard-ka &amp; Shaqaalaha</h2>
+      <ul>
+        <li><strong><code>Dashboard</code> (<code>/app/dashboard</code>):</strong> Kormeer tirokoobka maalinlaha ah ee laanta.</li>
+        <li><strong><code>Doctors / Clinicians</code> (<code>/app/doctors</code>):</strong> Arag liiska takhaatiirta, takhasusyadooda, iyo jadwalkooda shaqo (<code>Schedule</code>).</li>
+        <li><strong><code>Users / Staff</code> (<code>/app/staff</code>):</strong> Arag tirada shaqaalaha firfircoon, doorarkooda, iyo laamaha ay ka shaqeeyaan (arritan waa <em>read-only</em> ilaa maamule/owner wax ka beddelo).</li>
+      </ul>
+
+      <h2>3. Soo Saariista Warbixinnada (<code>/app/reports</code>)</h2>
+      <p>Bogga warbixinnada waxaad ka raadin kartaa ama ka dooran kartaa qaybahan hoose, waxaana lagu daabacan karaa ama lagu kaydin karaa <strong>PDF</strong>:</p>
+      <table>
+        <thead>
+          <tr><th>Qaybta</th><th>Warbixinnada Ku Jira</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Patients</strong></td><td>Patient List, New Patient Registrations, Demographic Report, Patient Medical Summary</td></tr>
+          <tr><td><strong>Appointments</strong></td><td>Appointment List, Daily Appointment Report, Doctor Appointment Report, Cancelled Appointments, No-Show Report</td></tr>
+          <tr><td><strong>Clinical</strong></td><td>Consultation Report, Consultation Summary, Diagnosis Report, Follow-Up Report</td></tr>
+          <tr><td><strong>Doctors</strong></td><td>Doctor List, Doctor Schedule Report, Doctor Activity Report</td></tr>
+          <tr><td><strong>Prescriptions</strong></td><td>Prescription List, Prescription Detail, Prescriptions by Doctor, Prescriptions by Patient</td></tr>
+          <tr><td><strong>Pharmacy</strong></td><td>Stock Report, Low Stock Report, Expiry Report, Dispensing Report, Purchase Report</td></tr>
+          <tr><td><strong>Billing</strong></td><td>Billing Report (haddii oggolaanshaha <code>billing.view</code> lagu daro)</td></tr>
+        </tbody>
+      </table>
+
+      <h2>4. La Socodka Tikidhada Caawinta (<code>/app/support</code>)</h2>
+      <ul>
+        <li>Doorka <code>management</code> wuxuu arki karaa dhammaan tikidhada caawinta ee ganacsigu diray (<code>support.tickets.view_clinic</code>), wuuna abuuri karaa tikidho cusub.</li>
+      </ul>
+    
+  </section>
+
+
+  <section id="role-8" class="role-section role-divider">
+    <span class="eyebrow">Qaybta 8 · Doorka: staff / beauty-salon</span>
+    <h1 style="font-size:24px; margin-top:6px;">Buug-gacmeedka Shaqaalaha Guud & Beauty Salon</h1>
+    <p class="subtitle">Hagaha shaqaalaha guud (Staff) iyo hawlaha maalinlaha ah ee Salon-ka Qurxinta (Clients, Stylists, Services, Bookings).</p>
+    <div class="meta-row" style="margin-bottom: 14px;">
+      <span class="meta-pill"><strong>Cidda loogu talagalay:</strong> Shaqaalaha Salon-ka (Stylists / Reception) & Shaqaalaha Guud (Staff)</span>
+      <span class="meta-pill">Dashboard</span><span class="meta-pill">Clients</span><span class="meta-pill">Appointments (Salon)</span><span class="meta-pill">Stylists</span><span class="meta-pill">Services & Categories</span><span class="meta-pill">Business Hours</span><span class="meta-pill">Billing (haddii la furo)</span><span class="meta-pill">Support</span>
+    </div>
+    
+      <div class="callout">
+        <strong>Xog Muhiim ah oo ku saabsan Doorka <code>staff</code>:</strong>
+        Marka shaqaale cusub la siiyo doorka caadiga ah ee <code>staff</code>, wuxuu si otomaatig ah u arkaa <code>Dashboard</code> iyo <code>Help &amp; Support</code> oo keliya. Ganacsiga <strong>Beauty Salon</strong> (ama Clinic), Mulkiilaha/Maamuluhu wuxuu qaybta <code>Users / Staff</code> uga furayaa oggolaanshooyinka Salon-ka ama kuwa uu u baahan yahay.
+      </div>
+
+      
+  <h2>1. Gelitaanka Nidaamka &amp; Beddelidda Laanta</h2>
+  <ol>
+    <li>Fur bogga gelitaanka (<code>/app/login</code>) oo geli Email-ka iyo Password-ka uu maamuluhu kuu sameeyay (ama aad isku diiwaangelisay).</li>
+    <li>Haddii akoonkaagu ku xiran yahay in ka badan hal ganacsi, dooro ganacsiga aad ka shaqaynayso ama guji <code>Switch Business</code> (<code>/app/clinics</code>).</li>
+    <li>Haddii rugtaadu leedahay laamo badan, ka hubi laanta firfircoon dhinaca kore ee bidix (<strong>Branch Switcher</strong>) si aad u hubiso inaad ku jirto laanta saxda ah.</li>
+    <li><strong>Amniga Session-ka:</strong> Haddii aadan nidaamka isticmaalin muddo dheer (sida 120 daqiiqo), nidaamku si otomaatig ah ayuu kuu saarayaa si xogta bukaannada loo ilaaliyo.</li>
+  </ol>
+
+
+      <h2>2. Maamulka Macaamiisha — Clients (<code>/app/clients</code>)</h2>
+      <ol>
+        <li>Guji <code>Add Client</code> si aad u diiwaangeliso macmiil cusub: Magaca, Taleefanka, Email-ka, Ciwaanka, <code>Preferred Stylist</code>, iyo Xusuus-qor (<code>Notes</code>).</li>
+        <li>Markaad furto bogga macmiilka, waxaad arki kartaa taariikhda adeegyadii hore (<code>Booking History</code>).</li>
+      </ol>
+
+      <h2>3. Maamulka Adeegyada &amp; Stylists (<code>/app/services</code> &amp; <code>/app/stylists</code>)</h2>
+      <ul>
+        <li><strong><code>Service Categories</code> (<code>/app/services/categories</code>):</strong> Abuur qaybaha adeegyada (sida <em>Hair</em>, <em>Nails</em>, <em>Makeup</em>, <em>Skincare</em>).</li>
+        <li><strong><code>Services</code> (<code>/app/services</code>):</strong> Abuur adeeg kasta adigoo gelinaya Muddada (<code>Duration minutes</code>), Qiimaha (<code>Price</code>), haddii uu u baahan yahay hormaris (<code>Requires Deposit</code>), Laamaha, iyo Stylists-ka qaban kara.</li>
+        <li><strong><code>Stylists</code> (<code>/app/stylists</code>):</strong> Ku xir akoon shaqaale oo jira, deji <code>Display Name</code>, <code>Title</code>, <code>Commission</code> (<code>percentage</code> ama <code>fixed</code>), Jadwalka shaqada (<code>Schedule</code>), iyo Fasaxyada (<code>Time Off</code>).</li>
+      </ul>
+
+      <h2>4. Maamulka Ballamaha Salon-ka (<code>/app/appointments</code>)</h2>
+      <ol>
+        <li><strong>Saacadaha Shaqada (<code>/app/appointments/hours</code>):</strong> Deji saacadaha furitaanka laanta ee maalmaha usbuuca.</li>
+        <li><strong>Ballan Cusub / Walk-In:</strong> Dooro Macmiilka, Stylist-ka, iyo hal ama dhowr adeeg (<code>Services</code>); nidaamku wuxuu xisaabinayaa muddada wadarta ah iyo qiimaha.</li>
+        <li><strong>Heerarka Ballanta Salon-ka:</strong>
+          <code>Scheduled</code> → <code>Confirm</code> → <code>Check In</code> → <strong><code>Start Service</code></strong> (<code>In Service</code>) → <strong><code>Complete</code></strong>.
+        </li>
+        <li><strong>Hormariska &amp; Qaansheegta:</strong> Waxaad qaban kartaa hormaris (<code>Deposit</code>) gudaha khaanadda ballanta; marka adeeggu dhammaado (<code>Completed</code>), guji <code>Create Invoice</code> si biilka loogu diro qaybta Billing.</li>
+      </ol>
+
+      
+  <h2>Caawinta &amp; Taageerada (Help &amp; Support)</h2>
+  <ul>
+    <li>Fur <code>Help &amp; Support</code> (<code>/app/support</code>) si aad u akhrisato maqaallada hagaha (<strong>Articles</strong>) iyo su'aalaha badanaa la isweydiiyo (<strong>FAQs</strong>).</li>
+    <li>Haddii aad la kulanto cilad farsamo, guji <code>Support Tickets</code> → abuur tikidh cusub adigoo soo raacinaya faahfaahinta iyo sawir haddii loo baahdo.</li>
+  </ul>
+
+    
+  </section>
+
+
+  <section id="role-9" class="role-section role-divider">
+    <span class="eyebrow">Qaybta 9 · Doorka: platform_admin</span>
+    <h1 style="font-size:24px; margin-top:6px;">Buug-gacmeedka Maamulaha Guud ee Platform-ka (SaaS Platform Admin)</h1>
+    <p class="subtitle">Hagaha maamulka ganacsiyada (Tenants), qorshayaasha rukunka, tikidhada caawinta, WhatsApp-ka guud, Audit Log, iyo System Settings.</p>
+    <div class="meta-row" style="margin-bottom: 14px;">
+      <span class="meta-pill"><strong>Cidda loogu talagalay:</strong> Maamulayaasha Guud ee Nidaamka (Platform Administrators)</span>
+      <span class="meta-pill">Platform Dashboard</span><span class="meta-pill">Businesses / Tenants</span><span class="meta-pill">Business Types</span><span class="meta-pill">Plans & Subscriptions</span><span class="meta-pill">Platform Users & Roles</span><span class="meta-pill">Support Tickets</span><span class="meta-pill">Platform WhatsApp</span><span class="meta-pill">Audit Log</span><span class="meta-pill">System Settings</span>
+    </div>
+    
+      <div class="callout">
+        <strong>Qaybta Maamulka Guud (<code>/app/admin</code>):</strong>
+        Bogaggan waxaa gala oo keliya isticmaalayaasha leh calaamadda <code>Platform Admin</code>, iyadoo qayb kasta leedahay oggolaansho gaar ah (<code>platform_permissions</code>).
+      </div>
+
+      <h2>1. Dashboard-ka Platform-ka (<code>/app/admin</code>)</h2>
+      <ul>
+        <li>Eeg tirakoobka guud: Wadarta ganacsiyada, inta firfircoon (<code>Active</code>), kuwa tijaabada ku jira (<code>Trial</code>), kuwa la hakiyay (<code>Suspended</code>), wadarta xubnaha, iyo qiyaasta dakhliga bilaha (<code>Monthly Revenue</code>).</li>
+        <li>Kormeer liiska <strong>Trials expiring soon</strong> (kuwa dhacaya 14 maalmood gudahood) iyo <strong>Recent activity</strong>.</li>
+      </ul>
+
+      <h2>2. Maamulka Ganacsiyada &amp; Noocyada Ganacsiga</h2>
+      <ul>
+        <li><strong><code>Businesses / Tenants</code> (<code>/app/admin/clinics</code>):</strong> Abuur ganacsi cusub (<code>Add New Business</code> — wuxuu hal mar abuurayaa ganacsiga, mulkiilaha, laanta koowaad, iyo trial-ka). Gudaha bogga ganacsiga (<code>Manage</code>) waxaad ka beddeli kartaa magaca/xaaladda, rukunka (<code>Subscription</code>), laamaha (<code>Branches</code>), xubnaha (<code>Members</code>), waxaadna ka eegi kartaa <code>Usage</code> iyo <code>Activity</code>.</li>
+        <li><strong><code>Business Types</code> (<code>/app/admin/business-types</code>):</strong> Eeg oo maamul noocyada ganacsiga (<code>Activate</code> / <code>Deactivate</code>).</li>
+      </ul>
+
+      <h2>3. Qorshayaasha &amp; Rukunnada (<code>/app/admin/plans</code> &amp; <code>/app/admin/subscriptions</code>)</h2>
+      <ul>
+        <li>Abuur qorshe cusub adigoo dejinaya qiimaha, muddada tijaabada (<code>Trial Days</code>), xadka isticmaalka (<code>Limits</code>: laamo, shaqaale, bukaan), iyo adeegyada ku jira (<code>Features</code>: Pharmacy, EMR, Dental, WhatsApp, Reports, iwm.).</li>
+        <li>Kormeer rukunnada ganacsiyada bogga <code>Subscriptions</code>.</li>
+      </ul>
+
+      <h2>4. Maamulka Isticmaalayaasha, Tikidhada &amp; WhatsApp</h2>
+      <ul>
+        <li><strong><code>Users</code> &amp; <code>Roles &amp; Permissions</code>:</strong> Abuur maamulayaal platform oo cusub una qoondee doorar iyo oggolaanshooyin.</li>
+        <li><strong><code>Support Tickets</code> (<code>/app/admin/support-tickets</code>):</strong> Akhriso tikidhada ay soo diraan ganacsiyadu, u jawaab (<code>Reply</code>), beddel xaaladda/mudnaanta, oo soo deji lifaaqyada.</li>
+        <li><strong><code>WhatsApp</code> (<code>/app/admin/whatsapp</code>):</strong> Deji xiriirinta WhatsApp-ka guud ee platform-ka, isku xir <code>Templates</code>, u qoondee ujeeddada template kasta, oo dir fariimo.</li>
+      </ul>
+
+      <h2>5. Diiwaanka Dhacdooyinka &amp; Dejinta Guud (<code>/app/admin/audit-log</code> &amp; <code>/app/admin/settings</code>)</h2>
+      <ul>
+        <li><strong><code>Audit Log</code>:</strong> Raadi dhammaan falalka maamul ee platform-ka ka dhacay oo dhoofi (<code>Export</code>) haddii loo baahdo.</li>
+        <li><strong><code>System Settings</code>:</strong>
+          <ul>
+            <li><code>General</code>: Magaca platform-ka, URL, Email/Phone taageero, Default Trial/Plan, habka koodhka ganacsiga (<code>Business Code Prefix</code> sida <code>AFRI</code>), iyo oggolaanshaha diiwaangelinta cusub.</li>
+            <li><code>Branding</code>, <code>Localization</code>, <code>Email / SMTP</code> (oo leh <code>Test Email Configuration</code>), <code>Notifications</code> (Email, SMS, Meta WhatsApp Webhook &amp; App ID), <code>Security</code>, <code>Storage &amp; Backup</code> (<code>Local</code> ama <code>S3</code>), iyo <code>Maintenance</code> (Furista/Xirista <strong>Maintenance Mode</strong> iyo nadiifinta <code>Cache</code>).</li>
+          </ul>
+        </li>
+      </ul>
+    
+  </section>
+
+    <footer class="footer-note">
+      Afriso-Clinic (AFRI SOLUTION) — Buug-gacmeedka Isticmaalka Nidaamka
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buug-gacmeedka Khasnajiga (Cashier) — Afriso-Clinic</title>
+  <style>
+  :root {
+    --brand: #006d64;
+    --brand-dark: #004e47;
+    --brand-light: #e6f4f1;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --bg: #f8fafc;
+    --warn-bg: #fffbeb;
+    --warn-border: #f59e0b;
+    --info-bg: #f0fdfa;
+    --info-border: #0d9488;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    margin: 0;
+    padding: 0;
+    line-height: 1.62;
+    font-size: 14.5px;
+  }
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: #0f172a;
+    color: #fff;
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.15);
+  }
+  .toolbar-title { font-weight: 700; font-size: 15px; }
+  .toolbar-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .toolbar a, .toolbar button {
+    background: var(--brand);
+    color: #fff;
+    border: 0;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .toolbar a.secondary { background: #334155; }
+  .toolbar button:hover, .toolbar a:hover { opacity: .92; }
+
+  .page-wrap {
+    max-width: 960px;
+    margin: 28px auto;
+    background: #fff;
+    padding: 44px 52px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, .05);
+  }
+  .cover {
+    border-bottom: 3px solid var(--brand);
+    padding-bottom: 24px;
+    margin-bottom: 28px;
+  }
+  .eyebrow {
+    display: inline-block;
+    background: var(--brand-light);
+    color: var(--brand-dark);
+    font-weight: 700;
+    font-size: 11.5px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-size: 28px;
+    line-height: 1.2;
+    margin: 6px 0 10px;
+    color: var(--ink);
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 15.5px;
+    margin: 0 0 14px;
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .meta-pill {
+    font-size: 12px;
+    background: #f1f5f9;
+    color: #334155;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+  }
+  h2 {
+    font-size: 19px;
+    color: var(--brand-dark);
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 6px;
+    margin: 28px 0 12px;
+    break-after: avoid;
+  }
+  h3 {
+    font-size: 15.5px;
+    color: var(--ink);
+    margin: 18px 0 8px;
+    break-after: avoid;
+  }
+  p { margin: 8px 0 12px; }
+  ul, ol { margin: 8px 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code {
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 1.5px 5px;
+    border-radius: 4px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13px;
+    border: 1px solid #e2e8f0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0 18px;
+    font-size: 13.5px;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 9px 11px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--brand-light);
+    color: var(--brand-dark);
+    font-weight: 700;
+  }
+  tr { break-inside: avoid; }
+  .callout {
+    border-left: 4px solid var(--info-border);
+    background: var(--info-bg);
+    padding: 12px 15px;
+    border-radius: 0 8px 8px 0;
+    margin: 14px 0;
+    break-inside: avoid;
+  }
+  .callout.warn {
+    border-left-color: var(--warn-border);
+    background: var(--warn-bg);
+  }
+  .callout strong { display: block; margin-bottom: 4px; }
+  .toc {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 18px 0 28px;
+  }
+  .toc h2 { margin-top: 0; border-bottom: 0; padding-bottom: 0; }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .toc-card {
+    display: block;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .toc-card strong { color: var(--brand-dark); display: block; font-size: 14px; }
+  .toc-card small { color: var(--muted); font-size: 12px; }
+  .role-section {
+    margin-top: 36px;
+  }
+  .role-divider {
+    page-break-before: always;
+    break-before: page;
+  }
+  .footer-note {
+    margin-top: 32px;
+    padding-top: 14px;
+    border-top: 1px solid #e2e8f0;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  @media print {
+    body { background: #fff; font-size: 12.5px; }
+    .toolbar { display: none !important; }
+    .page-wrap {
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+      border-radius: 0;
+    }
+    a { color: inherit; text-decoration: none; }
+    @page {
+      size: A4 portrait;
+      margin: 15mm 14mm 16mm 14mm;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-title">Afriso-Clinic (AFRI SOLUTION) — Hagaha Isticmaalaha</div>
+    <div class="toolbar-actions">
+      <a class="secondary" href="../Afriso-Clinic-User-Guides-SO.html">← Buugga Guud</a>
+      
+      <button type="button" onclick="window.print()">Daabac / Kaydi PDF</button>
+    </div>
+  </div>
+  <main class="page-wrap">
+    <header class="cover">
+      <span class="eyebrow">Buug-gacmeed Gaar ah · cashier</span>
+      <h1>Buug-gacmeedka Khasnajiga (Cashier)</h1>
+      <p class="subtitle">Hagaha qaansheegyada, qabashada lacagaha (Cash, Card, Mobile Money, Bank), lacag-bixinta qaybta ah, daabacaadda rasiidyada, iyo warbixinta biilasha.</p>
+      <div class="meta-row">
+        <span class="meta-pill">Nidaamka: Afriso-Clinic / AFRI SOLUTION</span>
+        <span class="meta-pill">Luqadda: Af-Soomaali</span>
+        <span class="meta-pill">Qaab: La daabacan karo (A4 Print / PDF)</span>
+      </div>
+    </header>
+    
+    <div class="meta-row" style="margin-bottom: 18px;">
+      <span class="meta-pill"><strong>Doorka:</strong> <code>cashier</code></span>
+      <span class="meta-pill"><strong>Cidda loogu talagalay:</strong> Khasnajiyeyaasha & Qaybta Lacag-qabashada (Cashiers / Billing)</span>
+    </div>
+    <p><strong>Qaybaha ku jira hagahan:</strong></p>
+    <div class="meta-row" style="margin-bottom: 20px;"><span class="meta-pill">Dashboard</span><span class="meta-pill">Billing (Invoices, Payments, Receipts, Billing Report)</span><span class="meta-pill">Help & Support</span></div>
+    
+      <div class="callout">
+        <strong>Awoodaha Ugu Muhiimsan ee Doorkan:</strong>
+        Khasnajigu wuxuu maamulaa dhammaan qaansheegyada (<code>Invoices</code>) ka yimaada rugta caafimaadka, ilkaha, farmashiyaha, ama salon-ka, wuxuu diiwaangeliyaa lacag-bixinnada, wuxuuna daabacaa rasiidyada iyo warbixinnada maaliyadeed ee biilasha.
+      </div>
+
+      
+  <h2>1. Gelitaanka Nidaamka &amp; Beddelidda Laanta</h2>
+  <ol>
+    <li>Fur bogga gelitaanka (<code>/app/login</code>) oo geli Email-ka iyo Password-ka uu maamuluhu kuu sameeyay (ama aad isku diiwaangelisay).</li>
+    <li>Haddii akoonkaagu ku xiran yahay in ka badan hal ganacsi, dooro ganacsiga aad ka shaqaynayso ama guji <code>Switch Business</code> (<code>/app/clinics</code>).</li>
+    <li>Haddii rugtaadu leedahay laamo badan, ka hubi laanta firfircoon dhinaca kore ee bidix (<strong>Branch Switcher</strong>) si aad u hubiso inaad ku jirto laanta saxda ah.</li>
+    <li><strong>Amniga Session-ka:</strong> Haddii aadan nidaamka isticmaalin muddo dheer (sida 120 daqiiqo), nidaamku si otomaatig ah ayuu kuu saarayaa si xogta bukaannada loo ilaaliyo.</li>
+  </ol>
+
+
+      <h2>2. Liiska Qaansheegyada &amp; Ilaha Biilasha (<code>/app/billing</code>)</h2>
+      <ul>
+        <li>Fur <code>Billing</code> si aad u aragto dhammaan qaansheegyada laantaada iyo xaaladdooda (<code>unpaid</code>, <code>partial</code>, <code>paid</code>).</li>
+        <li>Qaansheegyadu waxay ka yimaadaan ilo kala duwan: <code>Consultation</code>, <code>Dental Treatment</code>, <code>Pharmacy</code>, ama <code>Salon Appointment</code>.</li>
+        <li><em>Salon-ka Qurxinta:</em> Haddii ballan la dhammeeyay uusan weli qaansheeg lahayn, waxaa laga samayn karaa qaybta <code>Billing Sources</code> ee dusha sare ee bogga Billing.</li>
+      </ul>
+
+      <h2>3. Diiwaangelinta Lacag-bixinta (<code>Record Payment</code>)</h2>
+      <ol>
+        <li>Guji lambarka qaansheegta (tusaale <code>INV-000012</code>) si aad u furto faahfaahinteeda.</li>
+        <li>Hubi wadarta (<code>Total</code>), inta hore loo bixiyay (<code>Paid</code>), iyo hadhaaga (<code>Balance</code>).</li>
+        <li>Qaybta <strong><code>Record Payment</code></strong>:
+          <ul>
+            <li>Geli <strong><code>Amount</code></strong> (lacagta dhan ama qayb ka mid ah haddii rugtu oggoshahay <em>Partial Payments</em>).</li>
+            <li>Dooro <strong><code>Payment Method</code></strong>: <code>Cash</code>, <code>Card</code>, <code>Mobile Money</code>, ama <code>Bank Transfer</code>.</li>
+            <li>Geli <strong><code>Reference</code></strong> (tusaale lambarka dirista Mobile Money ama rasiidka bangiga).</li>
+          </ul>
+        </li>
+        <li>Guji <strong><code>Record Payment</code></strong>.</li>
+      </ol>
+      <div class="callout warn">
+        <strong>Xusuusin Muhiim ah:</strong>
+        Nidaamku toos uma jarayo kaarka bangiga ama taleefanka; wuxuu diiwaangeliyaa oo keliya lacagta aad gacanta ama mobile-ka ku xaqiijisay inay soo dhacday.
+      </div>
+
+      <h2>4. Daabacaadda Qaansheegta &amp; Rasiidka</h2>
+      <ul>
+        <li><strong><code>Print Invoice</code>:</strong> Daabac warqadda biilka oo leh faahfaahinta adeegyada, qiimo-dhimista, iyo canshuurta.</li>
+        <li><strong><code>View Receipt</code>:</strong> Lacag-bixin kasta oo la kaydiyo waxay samaysaa rasiid gaar ah (tusaale <code>RCT-000001</code>) oo aad u daabici karto macmiilka.</li>
+      </ul>
+
+      <h2>5. Warbixinta Biilasha (<code>/app/billing/report</code>)</h2>
+      <ol>
+        <li>Guji badhanka <strong><code>Billing Report</code></strong> ee bogga Billing.</li>
+        <li>Dooro taariikhda (<code>From Date</code> – <code>To Date</code>) iyo laanta.</li>
+        <li>Arag wadarta la qaansheegay (<code>Total Invoiced</code>), wadarta la ururiyay (<code>Total Collected</code>), hadhaaga maqan (<code>Outstanding Balance</code>), iyo lacagta soo gashay hab kasta oo lacag-bixin ah.</li>
+        <li>Guji <strong><code>Print / Save PDF</code></strong> si aad xisaab-xirka maalinlaha ah u daabacdo.</li>
+      </ol>
+
+      
+  <h2>Caawinta &amp; Taageerada (Help &amp; Support)</h2>
+  <ul>
+    <li>Fur <code>Help &amp; Support</code> (<code>/app/support</code>) si aad u akhrisato maqaallada hagaha (<strong>Articles</strong>) iyo su'aalaha badanaa la isweydiiyo (<strong>FAQs</strong>).</li>
+    <li>Haddii aad la kulanto cilad farsamo, guji <code>Support Tickets</code> → abuur tikidh cusub adigoo soo raacinaya faahfaahinta iyo sawir haddii loo baahdo.</li>
+  </ul>
+
+    
+  
+    <footer class="footer-note">
+      Afriso-Clinic (AFRI SOLUTION) — Buug-gacmeedka Isticmaalka Nidaamka
+    </footer>
+  </main>
+</body>
+</html>

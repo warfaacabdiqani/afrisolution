@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buug-gacmeedka Farmashiistaha (Pharmacist) — Afriso-Clinic</title>
+  <style>
+  :root {
+    --brand: #006d64;
+    --brand-dark: #004e47;
+    --brand-light: #e6f4f1;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --bg: #f8fafc;
+    --warn-bg: #fffbeb;
+    --warn-border: #f59e0b;
+    --info-bg: #f0fdfa;
+    --info-border: #0d9488;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    margin: 0;
+    padding: 0;
+    line-height: 1.62;
+    font-size: 14.5px;
+  }
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: #0f172a;
+    color: #fff;
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.15);
+  }
+  .toolbar-title { font-weight: 700; font-size: 15px; }
+  .toolbar-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .toolbar a, .toolbar button {
+    background: var(--brand);
+    color: #fff;
+    border: 0;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .toolbar a.secondary { background: #334155; }
+  .toolbar button:hover, .toolbar a:hover { opacity: .92; }
+
+  .page-wrap {
+    max-width: 960px;
+    margin: 28px auto;
+    background: #fff;
+    padding: 44px 52px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, .05);
+  }
+  .cover {
+    border-bottom: 3px solid var(--brand);
+    padding-bottom: 24px;
+    margin-bottom: 28px;
+  }
+  .eyebrow {
+    display: inline-block;
+    background: var(--brand-light);
+    color: var(--brand-dark);
+    font-weight: 700;
+    font-size: 11.5px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-size: 28px;
+    line-height: 1.2;
+    margin: 6px 0 10px;
+    color: var(--ink);
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 15.5px;
+    margin: 0 0 14px;
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .meta-pill {
+    font-size: 12px;
+    background: #f1f5f9;
+    color: #334155;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+  }
+  h2 {
+    font-size: 19px;
+    color: var(--brand-dark);
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 6px;
+    margin: 28px 0 12px;
+    break-after: avoid;
+  }
+  h3 {
+    font-size: 15.5px;
+    color: var(--ink);
+    margin: 18px 0 8px;
+    break-after: avoid;
+  }
+  p { margin: 8px 0 12px; }
+  ul, ol { margin: 8px 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  code {
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 1.5px 5px;
+    border-radius: 4px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13px;
+    border: 1px solid #e2e8f0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0 18px;
+    font-size: 13.5px;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 9px 11px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--brand-light);
+    color: var(--brand-dark);
+    font-weight: 700;
+  }
+  tr { break-inside: avoid; }
+  .callout {
+    border-left: 4px solid var(--info-border);
+    background: var(--info-bg);
+    padding: 12px 15px;
+    border-radius: 0 8px 8px 0;
+    margin: 14px 0;
+    break-inside: avoid;
+  }
+  .callout.warn {
+    border-left-color: var(--warn-border);
+    background: var(--warn-bg);
+  }
+  .callout strong { display: block; margin-bottom: 4px; }
+  .toc {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 18px 0 28px;
+  }
+  .toc h2 { margin-top: 0; border-bottom: 0; padding-bottom: 0; }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .toc-card {
+    display: block;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .toc-card strong { color: var(--brand-dark); display: block; font-size: 14px; }
+  .toc-card small { color: var(--muted); font-size: 12px; }
+  .role-section {
+    margin-top: 36px;
+  }
+  .role-divider {
+    page-break-before: always;
+    break-before: page;
+  }
+  .footer-note {
+    margin-top: 32px;
+    padding-top: 14px;
+    border-top: 1px solid #e2e8f0;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  @media print {
+    body { background: #fff; font-size: 12.5px; }
+    .toolbar { display: none !important; }
+    .page-wrap {
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+      border-radius: 0;
+    }
+    a { color: inherit; text-decoration: none; }
+    @page {
+      size: A4 portrait;
+      margin: 15mm 14mm 16mm 14mm;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-title">Afriso-Clinic (AFRI SOLUTION) — Hagaha Isticmaalaha</div>
+    <div class="toolbar-actions">
+      <a class="secondary" href="../Afriso-Clinic-User-Guides-SO.html">← Buugga Guud</a>
+      
+      <button type="button" onclick="window.print()">Daabac / Kaydi PDF</button>
+    </div>
+  </div>
+  <main class="page-wrap">
+    <header class="cover">
+      <span class="eyebrow">Buug-gacmeed Gaar ah · pharmacist</span>
+      <h1>Buug-gacmeedka Farmashiistaha (Pharmacist)</h1>
+      <p class="subtitle">Hagaha bixinta daawooyinka (FEFO), iibka miiska (Walk-in POS), maamulka kaydka & batches, alaab-qeybiyeyaasha, iyo biilasha farmashiyaha.</p>
+      <div class="meta-row">
+        <span class="meta-pill">Nidaamka: Afriso-Clinic / AFRI SOLUTION</span>
+        <span class="meta-pill">Luqadda: Af-Soomaali</span>
+        <span class="meta-pill">Qaab: La daabacan karo (A4 Print / PDF)</span>
+      </div>
+    </header>
+    
+    <div class="meta-row" style="margin-bottom: 18px;">
+      <span class="meta-pill"><strong>Doorka:</strong> <code>pharmacist</code></span>
+      <span class="meta-pill"><strong>Cidda loogu talagalay:</strong> Farmashiistayaasha (Pharmacists)</span>
+    </div>
+    <p><strong>Qaybaha ku jira hagahan:</strong></p>
+    <div class="meta-row" style="margin-bottom: 20px;"><span class="meta-pill">Dashboard</span><span class="meta-pill">Pharmacy (All 7 Tabs)</span><span class="meta-pill">Prescriptions (View, Dispense, Print)</span><span class="meta-pill">Billing (Invoices & Payments)</span><span class="meta-pill">Help & Support</span></div>
+    
+      <div class="callout">
+        <strong>Awoodaha Ugu Muhiimsan ee Doorkan:</strong>
+        Farmashiistuhu wuxuu maamulaa dhammaan 7-da qaybood ee Farmashiyaha (oo laan-laan u shaqeeya), wuxuu bixiyaa warqadaha daawada ee takhaatiirta isagoo adeegsanaya nidaamka <strong>FEFO</strong>, wuxuuna qaadi karaa lacagaha iibka farmashiyaha.
+      </div>
+
+      
+  <h2>1. Gelitaanka Nidaamka &amp; Beddelidda Laanta</h2>
+  <ol>
+    <li>Fur bogga gelitaanka (<code>/app/login</code>) oo geli Email-ka iyo Password-ka uu maamuluhu kuu sameeyay (ama aad isku diiwaangelisay).</li>
+    <li>Haddii akoonkaagu ku xiran yahay in ka badan hal ganacsi, dooro ganacsiga aad ka shaqaynayso ama guji <code>Switch Business</code> (<code>/app/clinics</code>).</li>
+    <li>Haddii rugtaadu leedahay laamo badan, ka hubi laanta firfircoon dhinaca kore ee bidix (<strong>Branch Switcher</strong>) si aad u hubiso inaad ku jirto laanta saxda ah.</li>
+    <li><strong>Amniga Session-ka:</strong> Haddii aadan nidaamka isticmaalin muddo dheer (sida 120 daqiiqo), nidaamku si otomaatig ah ayuu kuu saarayaa si xogta bukaannada loo ilaaliyo.</li>
+  </ol>
+
+
+      <h2>2. Bixinta Warqadaha Daawada — Dispensing Queue (<code>/app/pharmacy/queue</code>)</h2>
+      <ol>
+        <li>Eeg warqadaha daawada ee ay takhaatiirtu soo direen (<code>Send to Pharmacy</code>).</li>
+        <li>Guji <strong><code>Dispense</code></strong> warqadda aad rabto inaad bixiso.</li>
+        <li>Geli tirada la bixinayo daawo kasta (waxaad bixin kartaa tirada oo dhan ama qayb ka mid ah — <code>Partially Dispensed</code>).</li>
+        <li>Nidaamku wuxuu si otomaatig ah daawada uga jarayaa <strong>Batch-ka ugu hor dhacaya (FEFO: First Expired, First Out)</strong>.</li>
+        <li>Waxaad sidoo kale ka daabacan kartaa warqadda daawada qaybta <code>Prescriptions</code> (<code>Print</code>).</li>
+      </ol>
+
+      <h2>3. Iibka Degdegga ah — Walk-in POS (<code>/app/pharmacy/pos</code>)</h2>
+      <ol>
+        <li>Dooro nooca macmiilka: <strong>Walk-in</strong> (macmiil cusub) ama ka raadi bukaan horay u diiwaangashan (<code>Find</code>).</li>
+        <li>Ka dooro daawooyinka <code>Counter Catalog</code> ama ku dar shay gaar ah adigoo gujinaya <code>+ Custom Item</code>.</li>
+        <li>Gaariga iibka (<code>Checkout Cart</code>) ku hubi tirada, geli qiimo-dhimis (<code>Discount</code>) haddii ay jirto, dooro habka lacag-bixinta (<code>Cash</code>, <code>Card</code>, <code>Mobile Money</code>, <code>Bank Transfer</code>), iyo in isla hadda la bixiyay (<code>Pay now</code>).</li>
+        <li>Dhammaystir iibka si uu kaydka uga go'o, rasiidna u soo baxo.</li>
+      </ol>
+
+      <h2>4. Maamulka Kaydka &amp; Batches (<code>/app/pharmacy/inventory</code>)</h2>
+      <ul>
+        <li><strong><code>Medicine Catalog</code>:</strong> Ku dar daawo cusub (<code>+ Add Medicine</code>) ama wax ka beddel xogta daawo jirta.</li>
+        <li><strong><code>Batches (FEFO)</code>:</strong> Ku dar kayd cusub (<code>+ Add Batch Stock</code>) adigoo gelinaya <code>Batch Number</code>, <code>Expiry Date</code>, tirada, iyo qiimaha. Isticmaal <code>Adjust Batch</code> haddii la saxayo tiro khaldan ama daawo dhacday/jabtay.</li>
+        <li><strong><code>Stock Ledger</code>:</strong> Kormeer taariikhda daawo kasta oo soo gashay ama baxday.</li>
+      </ul>
+
+      <h2>5. Digniinaha Kaydka, Alaab-qeybiyeyaasha &amp; Soo-iibsiga</h2>
+      <ul>
+        <li><strong><code>Stock Alerts</code> (<code>/app/pharmacy/alerts</code>):</strong> Hubi maalin walba daawooyinka yaraanaya/dhammaaday (<code>Low &amp; Out-of-Stock</code>) iyo kuwa dhicitaankoodu dhow yahay ama dhacay (<code>Near-Expiry &amp; Expired</code>).</li>
+        <li><strong><code>Suppliers</code> (<code>/app/pharmacy/suppliers</code>):</strong> Diiwaangeli shirkadaha/bakhaarrada laga soo iibsado daawooyinka.</li>
+        <li><strong><code>Purchases</code> (<code>/app/pharmacy/purchases</code>):</strong> Abuur dalab cusub (<code>+ New Purchase Order</code>). Marka alaabtu timaado, guji <strong><code>Receive Stock</code></strong> adigoo gelinaya tirada, <code>Batch Number</code>, iyo <code>Expiry Date</code> si ay toos ugu biiraan kaydka.</li>
+      </ul>
+
+      <h2>6. Iibka &amp; Biilasha Farmashiyaha (<code>/app/pharmacy/sales</code> &amp; <code>/app/billing</code>)</h2>
+      <ul>
+        <li>Bogga <code>Billing &amp; Sales</code> waxaad ku maamuli kartaa iibka farmashiyaha (<code>Complete</code>, <code>Cancel</code>, ama <code>Create Invoice</code>).</li>
+        <li>Bogga <code>Billing</code> (<code>/app/billing</code>) waxaad ku qaban kartaa lacag-bixinta qaansheegta (<code>Record Payment</code>) waxaadna ka daabici kartaa rasiidka (<code>View Receipt</code>).</li>
+      </ul>
+
+      
+  <h2>Caawinta &amp; Taageerada (Help &amp; Support)</h2>
+  <ul>
+    <li>Fur <code>Help &amp; Support</code> (<code>/app/support</code>) si aad u akhrisato maqaallada hagaha (<strong>Articles</strong>) iyo su'aalaha badanaa la isweydiiyo (<strong>FAQs</strong>).</li>
+    <li>Haddii aad la kulanto cilad farsamo, guji <code>Support Tickets</code> → abuur tikidh cusub adigoo soo raacinaya faahfaahinta iyo sawir haddii loo baahdo.</li>
+  </ul>
+
+    
+  
+    <footer class="footer-note">
+      Afriso-Clinic (AFRI SOLUTION) — Buug-gacmeedka Isticmaalka Nidaamka
+    </footer>
+  </main>
+</body>
+</html>
