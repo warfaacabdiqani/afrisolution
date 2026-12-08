@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import AppIcon from '../components/ui/AppIcon.vue';
@@ -90,6 +90,7 @@ const steps = [
             <div class="footer-brand"><RouterLink to="/" class="landing-brand"><img v-if="settings.logo" :src="settings.logo" alt="" class="brand-logo"><span v-else class="brand-monogram" aria-hidden="true"><span>A</span>S</span><span><strong>{{ brand }}</strong><small>Business Management</small></span></RouterLink><p>© {{ new Date().getFullYear() }} Afriso. All rights reserved.</p></div>
             <nav aria-label="Product"><h2>Product</h2><a href="#features">Features</a><a href="#business-types">Business Types</a><a href="#how-it-works">How it works</a></nav>
             <nav aria-label="Get started"><h2>Get started</h2><RouterLink to="/app/register">Start Free Trial</RouterLink><RouterLink to="/app/login">Sign In</RouterLink></nav>
+            <nav aria-label="Legal"><h2>Legal</h2><RouterLink to="/privacy-policy">Privacy Policy</RouterLink><a href="https://afriso.so/" target="_blank" rel="noopener noreferrer">afriso.so</a></nav>
             <nav v-if="supportEmail" aria-label="Support"><h2>Support</h2><a :href="`mailto:${supportEmail}`">Contact support</a></nav>
             <p class="footer-note"><span aria-hidden="true">♥</span> Built for growing businesses</p>
         </footer>

@@ -76,6 +76,7 @@ const router = createRouter({
     history: createWebHistory(),
     routes: [
         { path: '/', name: 'home', component: HomeView },
+        { path: '/privacy-policy', name: 'privacy-policy', component: () => import('../views/PrivacyPolicyView.vue') },
         { path: '/app/forbidden', name: 'forbidden', component: () => import('../views/ForbiddenView.vue'), meta: { auth: true } },
         { path: '/app/login', name: 'login', component: LoginView },
         { path: '/app/register', name: 'register', component: RegisterView },

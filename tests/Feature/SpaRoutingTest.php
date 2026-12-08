@@ -11,7 +11,7 @@ class SpaRoutingTest extends TestCase
 
     public function test_application_routes_serve_the_vue_shell(): void
     {
-        foreach (['/', '/app', '/app/missing-page'] as $path) {
+        foreach (['/', '/privacy-policy', '/app', '/app/missing-page'] as $path) {
             $this->get($path)
                 ->assertOk()
                 ->assertViewIs('app')

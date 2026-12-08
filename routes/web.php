@@ -11,6 +11,7 @@ Route::get('/email/verify/{id}/{hash}', [\App\Http\Controllers\EmailVerification
     ->middleware(['signed:relative', 'throttle:6,1'])->whereNumber('id')->name('verification.verify');
 
 Route::view('/', 'app');
+Route::view('/privacy-policy', 'app');
 
 // Keep SPA navigation under /app so API and infrastructure routes retain
 // their normal responses, including JSON 404s for unknown API endpoints.
