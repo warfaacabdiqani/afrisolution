@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import api from '../../../services/api';
 import { useRoute } from 'vue-router';
 import FormErrors from '../../../components/ui/FormErrors.vue';
+import WhatsAppVariableGuide from '../../../components/whatsapp/WhatsAppVariableGuide.vue';
 
 import { usePlatformSettingsStore } from '../../../stores/platformSettings';
 const platformSettings = usePlatformSettingsStore();
@@ -58,6 +59,7 @@ watch(active,snapshot);onMounted(()=>{load();window.addEventListener('beforeunlo
 <section v-if="active==='notifications'" class="settings-card mt-6"><header><h2>Meta WhatsApp integration</h2><p>Platform webhook credentials and tenant connection health. Configured tenant numbers are not yet verified for sending.</p></header>
 <div class="form-grid"><label class="field">Meta App ID<input v-model.trim="form.whatsapp_app_id" inputmode="numeric"></label><label class="field">Webhook Verify Token<input v-model="form.whatsapp_verify_token" type="password" autocomplete="new-password" placeholder="Enter to set or replace"><small class="hint">Encrypted at rest. Use this in Meta webhook verification.</small></label></div>
 <p class="mt-4 text-sm text-slate-600">The encrypted Provider Secret in Notifications above is the Meta App Secret for webhook signatures. Webhook URL: <code>/api/v1/public/whatsapp/webhook</code>. Global availability is controlled by “Enable WhatsApp”. Platform sending uses its separate connection in Platform Administration → WhatsApp.</p>
+<WhatsAppVariableGuide />
 <div class="mt-6"><h3>Business connections</h3><p v-if="!whatsappOverview" class="hint">Connection overview unavailable.</p><p v-else class="hint">{{ whatsappOverview.data.total }} business(es). Webhook verification: {{ whatsappOverview.platform.webhook_configured ? 'configured' : 'missing' }}. Signature secret: {{ whatsappOverview.platform.signature_configured ? 'configured' : 'missing' }}.</p>
 <div v-if="whatsappOverview?.data?.data?.length" class="overflow-x-auto"><table class="w-full text-left text-sm"><thead><tr><th>Business</th><th>Type</th><th>Status</th><th>Display number</th><th>Phone Number ID</th><th>Last checked</th><th>Health</th></tr></thead><tbody><tr v-for="item in whatsappOverview.data.data" :key="item.tenant_id"><td>{{ item.business_name }}</td><td>{{ item.business_type || '—' }}</td><td>{{ item.status === 'configured' ? 'Configured (unverified)' : item.status }}</td><td>{{ item.display_phone_number || '—' }}</td><td>{{ item.phone_number_id }}</td><td>{{ item.last_checked_at || 'Never' }}</td><td>{{ item.last_error_code || '—' }}</td></tr></tbody></table></div></div></section>
 <div v-if="active!=='maintenance'" class="sticky-actions mt-6"><button class="btn-secondary" :disabled="!dirty||saving" @click="discard">Discard Changes</button><button class="btn" :disabled="!dirty||saving" @click="save">{{saving?'Saving...':'Save Changes'}}</button></div></template></div></template>

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { accessDenial } from '../../resources/js/config/businessAccess.js';
+import { WHATSAPP_SAMPLE_VARIABLES, whatsappParameterLabel } from '../../resources/js/config/whatsappVariables.js';
 
 const context = permissions => ({
     operational: true,
@@ -24,4 +25,14 @@ test('WhatsApp operations still require the plan feature and business capability
     const noCapability = context(['whatsapp.view']);
     noCapability.business_modules.settings = false;
     assert.equal(accessDenial(noCapability, whatsapp), 'BUSINESS_MODULE_UNAVAILABLE');
+});
+
+test('WhatsApp variable helpers format named and positional labels and provide valid sample tokens', () => {
+    assert.equal(whatsappParameterLabel({ format: 'named', body_names: ['customer_name', 'order_id'] }, 'body', 0), 'Body: {{customer_name}}');
+    assert.equal(whatsappParameterLabel({ format: 'named', header_names: ['clinic_name'] }, 'header', 0), 'Header: {{clinic_name}}');
+    assert.equal(whatsappParameterLabel({ format: 'positional', body_names: [] }, 'body', 1), 'Body parameter 2');
+    assert.ok(WHATSAPP_SAMPLE_VARIABLES.length >= 5);
+    for (const entry of WHATSAPP_SAMPLE_VARIABLES) {
+        assert.match(entry.token, /^\{\{[a-z0-9_]+\}\}$/);
+    }
 });

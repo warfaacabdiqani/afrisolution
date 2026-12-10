@@ -202,4 +202,41 @@ class WhatsAppMessagingTest extends TestCase
         $this->assertDatabaseHas('whatsapp_messages', ['id' => $id, 'failure_code' => '131026']);
         $this->assertStringNotContainsString('Private provider reason', json_encode(DB::table('whatsapp_messages')->where('id', $id)->first()));
     }
+
+    public function test_named_whatsapp_variables_are_parsed_validated_and_sent_with_parameter_name(): void
+    {
+        $schema = app(\App\Services\WhatsAppTemplateSchema::class);
+        $this->assertSame(
+            ['header' => 1, 'body' => 2, 'format' => 'named', 'header_names' => ['clinic_name'], 'body_names' => ['customer_name', 'order_id']],
+            $schema->schema([
+                ['type' => 'HEADER', 'format' => 'TEXT', 'text' => 'Update from {{clinic_name}}'],
+                ['type' => 'BODY', 'text' => 'Hello {{customer_name}}, order {{order_id}} is ready for {{customer_name}}.'],
+            ])
+        );
+        $this->assertNull($schema->schema([['type' => 'BODY', 'text' => 'Invalid {{CustomerName}}']]));
+        $this->assertNull($schema->schema([['type' => 'BODY', 'text' => 'Mixed {{1}} and {{customer_name}}']]));
+
+        [$clinic, $owner] = $this->business('clinic');
+        $this->select($owner, $clinic->id);
+        $this->connect('111111111');
+        $this->templates([[
+            'id' => 'meta-named', 'name' => 'named_welcome', 'language' => 'en_US', 'category' => 'UTILITY', 'status' => 'APPROVED',
+            'components' => [['type' => 'BODY', 'text' => 'Hello {{customer_name}}, your ref is {{order_id}}.']],
+        ]]);
+        $templateId = DB::table('whatsapp_templates')->where('tenant_id', $clinic->id)->value('id');
+        Queue::fake();
+        $messageId = $this->postJson('/api/v1/whatsapp/messages', [
+            'recipient' => '+252611234567',
+            'template_id' => $templateId,
+            'parameters' => ['body' => ['Amina', 'ORD-101']],
+        ])->assertAccepted()->json('data.id');
+
+        (new SendWhatsAppTemplateMessage($clinic->id, $messageId))->handle(app(MetaWhatsAppClient::class));
+        Http::assertSent(function ($request) {
+            $bodyParams = $request['template']['components'][0]['parameters'] ?? [];
+            return $request->method() === 'POST'
+                && ($bodyParams[0] ?? null) === ['type' => 'text', 'text' => 'Amina', 'parameter_name' => 'customer_name']
+                && ($bodyParams[1] ?? null) === ['type' => 'text', 'text' => 'ORD-101', 'parameter_name' => 'order_id'];
+        });
+    }
 }

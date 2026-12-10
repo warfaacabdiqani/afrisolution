@@ -55,9 +55,22 @@ class MetaWhatsAppClient
 
     public function sendTemplate(WhatsAppConnection|PlatformWhatsAppConnection $connection, WhatsAppTemplate|PlatformWhatsAppTemplate $template, string $recipient, array $parameters): string
     {
+        $schema = $template->parameterSchema() ?? ['format' => 'positional', 'header_names' => [], 'body_names' => []];
+        $isNamed = ($schema['format'] ?? 'positional') === 'named';
         $components = [];
         foreach (['header', 'body'] as $kind) {
-            if (!empty($parameters[$kind])) $components[] = ['type' => $kind, 'parameters' => array_map(fn ($text) => ['type' => 'text', 'text' => $text], $parameters[$kind])];
+            if (!empty($parameters[$kind])) {
+                $names = $schema[$kind.'_names'] ?? [];
+                $items = [];
+                foreach (array_values($parameters[$kind]) as $index => $text) {
+                    $item = ['type' => 'text', 'text' => $text];
+                    if ($isNamed && isset($names[$index])) {
+                        $item['parameter_name'] = $names[$index];
+                    }
+                    $items[] = $item;
+                }
+                $components[] = ['type' => $kind, 'parameters' => $items];
+            }
         }
         $payload = [
             'messaging_product' => 'whatsapp', 'to' => ltrim($recipient, '+'), 'type' => 'template',

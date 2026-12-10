@@ -3,6 +3,8 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import api from '../../services/api';
 import { useClinicContextStore } from '../../stores/clinicContext';
 import FormErrors from '../ui/FormErrors.vue';
+import WhatsAppVariableGuide from '../whatsapp/WhatsAppVariableGuide.vue';
+import { whatsappParameterLabel } from '../../config/whatsappVariables';
 
 const context = useClinicContextStore();
 const props = defineProps({ initialSection: { type: String, default: 'connection' }, connectionOnly: { type: Boolean, default: false }, hideNav: { type: Boolean, default: false } });
@@ -106,6 +108,7 @@ onMounted(async () => { await loadConnection(); if (section.value === 'templates
                     <div class="cs-save"><button class="btn" :disabled="busy">{{ busy ? 'Saving...' : 'Save configuration' }}</button><button v-if="connected" type="button" class="btn-secondary" :disabled="busy" @click="disable">Disable</button></div>
                 </form>
                 <dl v-else><dt>Business Account ID</dt><dd>{{ state.business_account_id || '—' }}</dd><dt>Phone Number ID</dt><dd>{{ state.phone_number_id || '—' }}</dd><dt>Display Phone Number</dt><dd>{{ state.display_phone_number || '—' }}</dd></dl>
+                <WhatsAppVariableGuide />
             </section>
             <section v-else-if="section === 'templates'" class="mt-5">
                 <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-lg font-semibold">WhatsApp Templates</h3><p class="cs-hint">Meta controls template approval.</p></div><button v-if="context.can('whatsapp.manage') && connected" type="button" class="btn" :disabled="busy" @click="syncTemplates">{{ busy ? 'Synchronizing...' : 'Sync Templates' }}</button></div>
@@ -121,7 +124,7 @@ onMounted(async () => { await loadConnection(); if (section.value === 'templates
                 <form v-else class="mt-4 space-y-4" @submit.prevent="send">
                     <label class="field">Recipient<input v-model.trim="sendForm.recipient" type="tel" required placeholder="+252611234567"><small>Include + and the country code. Afriso will not guess one.</small></label>
                     <label class="field">Template<select v-model.number="sendForm.template_id" required @change="chooseTemplate"><option :value="null" disabled>Select an approved template</option><option v-for="item in templates.filter(t => t.sendable)" :key="item.id" :value="item.id">{{ item.name }} ({{ item.language }})</option></select></label>
-                    <template v-if="selectedTemplate"><label v-for="n in selectedTemplate.parameter_schema.header" :key="`header-${n}`" class="field">Header parameter {{ n }}<input v-model="sendForm.parameters.header[n-1]" required maxlength="1000"></label><label v-for="n in selectedTemplate.parameter_schema.body" :key="`body-${n}`" class="field">Body parameter {{ n }}<input v-model="sendForm.parameters.body[n-1]" required maxlength="1000"></label></template>
+                    <template v-if="selectedTemplate"><label v-for="n in selectedTemplate.parameter_schema.header" :key="`header-${n}`" class="field">{{ whatsappParameterLabel(selectedTemplate.parameter_schema, 'header', n - 1) }}<input v-model="sendForm.parameters.header[n-1]" required maxlength="1000"></label><label v-for="n in selectedTemplate.parameter_schema.body" :key="`body-${n}`" class="field">{{ whatsappParameterLabel(selectedTemplate.parameter_schema, 'body', n - 1) }}<input v-model="sendForm.parameters.body[n-1]" required maxlength="1000"></label></template>
                     <button class="btn" :disabled="busy || !selectedTemplate">{{ busy ? 'Queuing...' : 'Send Message' }}</button>
                 </form>
             </section>
