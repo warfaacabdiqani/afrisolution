@@ -53,6 +53,19 @@ class MetaWhatsAppClient
         throw new MetaWhatsAppException('META_PAGE_LIMIT', true);
     }
 
+    public function createTemplate(WhatsAppConnection|PlatformWhatsAppConnection $connection, array $payload): array
+    {
+        try {
+            $data = $this->checked($this->request($connection)->post('/'.$connection->business_account_id.'/message_templates', $payload));
+        } catch (ConnectionException) {
+            throw new MetaWhatsAppException('NETWORK_ERROR', true);
+        }
+        if (!isset($data['id']) && !isset($data['status'])) {
+            throw new MetaWhatsAppException('META_RESPONSE_INVALID', false);
+        }
+        return $data;
+    }
+
     public function sendTemplate(WhatsAppConnection|PlatformWhatsAppConnection $connection, WhatsAppTemplate|PlatformWhatsAppTemplate $template, string $recipient, array $parameters): string
     {
         $schema = $template->parameterSchema() ?? ['format' => 'positional', 'header_names' => [], 'body_names' => []];

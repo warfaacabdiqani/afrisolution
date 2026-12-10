@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\{WhatsAppConnection, WhatsAppTemplate};
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class WhatsAppTemplateService
 {
@@ -45,6 +46,34 @@ class WhatsAppTemplateService
             app(PlatformService::class)->audit($actorId, 'whatsapp.templates.synced', 'tenant', $tenantId, ['connection_id' => $connection->id, 'count' => count($seen)]);
         });
         return count($seen);
+    }
+
+    public function create(int $tenantId, int $actorId, MetaWhatsAppClient $client, array $input): WhatsAppTemplate
+    {
+        $connection = $this->connection($tenantId);
+        $template = WhatsAppTemplate::firstOrNew([
+            'whatsapp_connection_id' => $connection->id,
+            'name' => $input['name'],
+            'language' => $input['language'],
+        ]);
+        if ($template->exists && $template->is_available) {
+            throw ValidationException::withMessages(['name' => 'A template with this name and language already exists.']);
+        }
+        $built = app(WhatsAppTemplateSchema::class)->buildCreatePayload($input);
+        $created = $client->createTemplate($connection, $built['payload']);
+        return DB::transaction(function () use ($template, $tenantId, $connection, $actorId, $input, $built, $created) {
+            $template->fill([
+                'meta_template_id' => isset($created['id']) ? (string) $created['id'] : null,
+                'category' => substr(strtoupper((string) ($created['category'] ?? $input['category'])), 0, 50),
+                'status' => substr(strtoupper((string) ($created['status'] ?? 'PENDING')), 0, 50),
+                'components' => $built['components'],
+                'is_available' => true,
+                'last_synced_at' => now(),
+            ]);
+            $template->save();
+            app(PlatformService::class)->audit($actorId, 'whatsapp.templates.created', 'tenant', $tenantId, ['connection_id' => $connection->id, 'template_id' => $template->id]);
+            return $template;
+        });
     }
 
     public function safe(WhatsAppTemplate $template): array

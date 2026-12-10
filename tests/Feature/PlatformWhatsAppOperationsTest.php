@@ -20,10 +20,14 @@ class PlatformWhatsAppOperationsTest extends TestCase
         $this->seed(BusinessTypeSeeder::class);
         app(SystemSettingsService::class)->setSection('notifications', ['whatsapp_enabled' => true, 'whatsapp_secret' => 'app-secret']);
         Http::fake(function ($request) {
-            if (str_contains($request->url(), '/message_templates')) return Http::response(['data' => [[
-                'id' => 'meta-platform', 'name' => 'afriso_welcome', 'language' => 'en_US', 'category' => 'UTILITY',
-                'status' => 'APPROVED', 'components' => [['type' => 'BODY', 'text' => 'Hello {{1}}']],
-            ]]], 200);
+            if (str_contains($request->url(), '/message_templates')) {
+                return $request->method() === 'POST'
+                    ? Http::response(['id' => 'meta-created-platform', 'status' => 'PENDING', 'category' => 'UTILITY'], 200)
+                    : Http::response(['data' => [[
+                        'id' => 'meta-platform', 'name' => 'afriso_welcome', 'language' => 'en_US', 'category' => 'UTILITY',
+                        'status' => 'APPROVED', 'components' => [['type' => 'BODY', 'text' => 'Hello {{1}}']],
+                    ]]], 200);
+            }
             if (str_contains($request->url(), '/messages')) return Http::response(['messages' => [['id' => 'wamid.platform']]], 200);
             return Http::response([], 404);
         });
@@ -109,5 +113,36 @@ class PlatformWhatsAppOperationsTest extends TestCase
         $unprivileged = User::factory()->create(['is_platform_admin' => true]);
         $this->flushSession(); $this->app['auth']->forgetGuards();
         $this->actingAs($unprivileged, 'web')->getJson('/api/v1/platform/whatsapp/messages')->assertForbidden();
+    }
+
+    public function test_platform_admin_can_create_template_with_positional_variables_and_purpose(): void
+    {
+        $this->admin();
+        $this->setupConnection();
+
+        $this->postJson('/api/v1/platform/whatsapp/templates', [
+            'name' => 'trial_reminder',
+            'language' => 'en_US',
+            'category' => 'UTILITY',
+            'purpose' => 'trial',
+            'body_text' => 'Hello {{1}}, your trial ends on {{2}}.',
+            'examples' => ['body' => ['Afriso Clinic', '2026-12-20']],
+        ])->assertCreated()
+            ->assertJsonPath('data.name', 'trial_reminder')
+            ->assertJsonPath('data.purpose', 'trial')
+            ->assertJsonPath('data.status', 'PENDING')
+            ->assertJsonPath('data.parameter_schema.format', 'positional');
+
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && str_contains($request->url(), '/platform-waba/message_templates')
+            && !isset($request['parameter_format'])
+            && ($request['components'][0]['example']['body_text'][0] ?? null) === ['Afriso Clinic', '2026-12-20']);
+
+        $this->assertDatabaseHas('platform_whatsapp_templates', [
+            'name' => 'trial_reminder',
+            'purpose' => 'trial',
+            'status' => 'PENDING',
+            'meta_template_id' => 'meta-created-platform',
+        ]);
     }
 }

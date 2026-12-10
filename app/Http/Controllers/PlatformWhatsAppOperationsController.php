@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreWhatsAppTemplateRequest;
 use App\Models\{PlatformWhatsAppConnection, PlatformWhatsAppMessage, PlatformWhatsAppTemplate};
 use App\Services\{MetaWhatsAppClient, MetaWhatsAppException, PlatformService, PlatformWhatsAppService, SystemSettingsService};
 use Illuminate\Http\Request;
@@ -57,6 +58,18 @@ class PlatformWhatsAppOperationsController extends Controller
         catch (MetaWhatsAppException $error) { return response()->json(['message' => 'Unable to synchronize Meta templates.', 'code' => $error->safeCode], $error->temporary ? 503 : 422); }
         app(PlatformService::class)->audit($request->user()->id, 'whatsapp.platform.templates.synced', 'platform', 1, ['count' => $count]);
         return response()->json(['count' => $count]);
+    }
+
+    public function createTemplate(StoreWhatsAppTemplateRequest $request, PlatformWhatsAppService $service, MetaWhatsAppClient $client)
+    {
+        abort_unless(app(SystemSettingsService::class)->get('notifications.whatsapp_enabled', false), 409, 'WhatsApp is disabled by the platform.');
+        try {
+            $template = $service->create($client, $request->validated());
+        } catch (MetaWhatsAppException $error) {
+            return response()->json(['message' => 'Unable to create Meta template.', 'code' => $error->safeCode], $error->temporary ? 503 : 422);
+        }
+        app(PlatformService::class)->audit($request->user()->id, 'whatsapp.platform.template.created', 'platform', 1, ['template_id' => $template->id]);
+        return response()->json(['data' => $service->safeTemplate($template)], 201);
     }
 
     public function purpose(Request $request, int $id, PlatformWhatsAppService $service)

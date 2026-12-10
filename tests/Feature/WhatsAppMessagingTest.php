@@ -25,7 +25,11 @@ class WhatsAppMessagingTest extends TestCase
         config(['services.whatsapp.graph_version' => 'v24.0']);
         app(SystemSettingsService::class)->setSection('notifications', ['whatsapp_enabled' => true]);
         Http::fake(function ($request) {
-            if (str_contains($request->url(), '/message_templates')) return Http::response(['data' => $this->metaTemplates], 200);
+            if (str_contains($request->url(), '/message_templates')) {
+                return $request->method() === 'POST'
+                    ? Http::response(['id' => 'meta-created-tenant', 'status' => 'PENDING', 'category' => 'UTILITY'], 200)
+                    : Http::response(['data' => $this->metaTemplates], 200);
+            }
             if (str_contains($request->url(), '/messages')) return Http::response($this->sendResponse, $this->sendStatus);
             return Http::response([], 404);
         });
@@ -238,5 +242,45 @@ class WhatsAppMessagingTest extends TestCase
                 && ($bodyParams[0] ?? null) === ['type' => 'text', 'text' => 'Amina', 'parameter_name' => 'customer_name']
                 && ($bodyParams[1] ?? null) === ['type' => 'text', 'text' => 'ORD-101', 'parameter_name' => 'order_id'];
         });
+    }
+
+    public function test_business_can_create_named_template_and_requires_matching_examples(): void
+    {
+        [$clinic, $owner] = $this->business('clinic');
+        $this->select($owner, $clinic->id);
+        $this->connect('111111111');
+
+        $this->postJson('/api/v1/whatsapp/templates', [
+            'name' => 'appointment_notice',
+            'language' => 'en_US',
+            'category' => 'UTILITY',
+            'body_text' => 'Hello {{customer_name}}, your visit is confirmed.',
+        ])->assertUnprocessable()->assertJsonValidationErrors('examples.body');
+
+        $this->postJson('/api/v1/whatsapp/templates', [
+            'name' => 'appointment_notice',
+            'language' => 'en_US',
+            'category' => 'UTILITY',
+            'header_text' => 'Update from {{business_name}}',
+            'body_text' => 'Hello {{customer_name}}, your visit with {{staff_name}} is ready.',
+            'footer_text' => 'Afriso',
+            'examples' => ['header' => ['Afriso Clinic'], 'body' => ['Amina', 'Dr. Warsame']],
+        ])->assertCreated()
+            ->assertJsonPath('data.name', 'appointment_notice')
+            ->assertJsonPath('data.status', 'PENDING')
+            ->assertJsonPath('data.parameter_schema.format', 'named')
+            ->assertJsonPath('data.parameter_schema.body_names', ['customer_name', 'staff_name']);
+
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && str_contains($request->url(), '/998877/message_templates')
+            && $request['parameter_format'] === 'NAMED'
+            && ($request['components'][1]['example']['body_text_named_params'][0]['param_name'] ?? null) === 'customer_name');
+
+        $this->assertDatabaseHas('whatsapp_templates', [
+            'tenant_id' => $clinic->id,
+            'name' => 'appointment_notice',
+            'status' => 'PENDING',
+            'meta_template_id' => 'meta-created-tenant',
+        ]);
     }
 }

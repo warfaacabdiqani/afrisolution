@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { accessDenial } from '../../resources/js/config/businessAccess.js';
-import { WHATSAPP_SAMPLE_VARIABLES, whatsappParameterLabel } from '../../resources/js/config/whatsappVariables.js';
+import { WHATSAPP_SAMPLE_VARIABLES, parseTemplateVariables, whatsappParameterLabel } from '../../resources/js/config/whatsappVariables.js';
 
 const context = permissions => ({
     operational: true,
@@ -35,4 +35,17 @@ test('WhatsApp variable helpers format named and positional labels and provide v
     for (const entry of WHATSAPP_SAMPLE_VARIABLES) {
         assert.match(entry.token, /^\{\{[a-z0-9_]+\}\}$/);
     }
+    assert.deepEqual(parseTemplateVariables('From {{business_name}}', 'Hi {{customer_name}}, see {{staff_name}}.'), {
+        header: ['business_name'],
+        body: ['customer_name', 'staff_name'],
+        format: 'named',
+        error: null,
+    });
+    assert.deepEqual(parseTemplateVariables('', 'Code {{1}} expires in {{2}} min.'), {
+        header: [],
+        body: ['1', '2'],
+        format: 'positional',
+        error: null,
+    });
+    assert.ok(parseTemplateVariables('From {{business_name}}', 'Hi {{1}}').error);
 });

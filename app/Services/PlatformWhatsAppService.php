@@ -46,6 +46,34 @@ class PlatformWhatsAppService
         return count($rows);
     }
 
+    public function create(MetaWhatsAppClient $client, array $input): PlatformWhatsAppTemplate
+    {
+        $connection = $this->connection();
+        $template = PlatformWhatsAppTemplate::firstOrNew([
+            'platform_whatsapp_connection_id' => $connection->id,
+            'name' => $input['name'],
+            'language' => $input['language'],
+        ]);
+        if ($template->exists && $template->is_available) {
+            throw ValidationException::withMessages(['name' => 'A platform template with this name and language already exists.']);
+        }
+        $built = app(WhatsAppTemplateSchema::class)->buildCreatePayload($input);
+        $created = $client->createTemplate($connection, $built['payload']);
+        return DB::transaction(function () use ($template, $input, $built, $created) {
+            $template->fill([
+                'meta_template_id' => isset($created['id']) ? (string) $created['id'] : null,
+                'category' => substr(strtoupper((string) ($created['category'] ?? $input['category'])), 0, 50),
+                'status' => substr(strtoupper((string) ($created['status'] ?? 'PENDING')), 0, 50),
+                'purpose' => $input['purpose'] ?? 'general',
+                'components' => $built['components'],
+                'is_available' => true,
+                'last_synced_at' => now(),
+            ]);
+            $template->save();
+            return $template;
+        });
+    }
+
     public function safeTemplate(PlatformWhatsAppTemplate $template): array
     {
         return [

@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import api from '../../services/api';
 import { useClinicContextStore } from '../../stores/clinicContext';
 import FormErrors from '../ui/FormErrors.vue';
+import CreateWhatsAppTemplateForm from '../whatsapp/CreateWhatsAppTemplateForm.vue';
 import WhatsAppVariableGuide from '../whatsapp/WhatsAppVariableGuide.vue';
 import { whatsappParameterLabel } from '../../config/whatsappVariables';
 
@@ -11,7 +12,7 @@ const props = defineProps({ initialSection: { type: String, default: 'connection
 const section = ref(props.initialSection);
 watch(() => props.initialSection, async (next) => { await selectSection(next); });
 const state = ref(null), templates = ref([]), history = ref(null), detail = ref(null);
-const error = ref(null), busy = ref(false), notice = ref('');
+const error = ref(null), busy = ref(false), notice = ref(''), creatingTemplate = ref(false);
 const form = reactive({ business_account_id: '', phone_number_id: '', display_phone_number: '', display_name: '', access_token: '' });
 const sendForm = reactive({ recipient: '', template_id: null, parameters: { header: [], body: [] } });
 const filters = reactive({ status: '', recipient: '', date_from: '', date_to: '' });
@@ -62,6 +63,11 @@ async function syncTemplates() {
     catch (e) { error.value = e; }
     finally { busy.value = false; }
 }
+async function onTemplateCreated(created) {
+    creatingTemplate.value = false;
+    await loadTemplates();
+    notice.value = `Template "${created.name}" submitted to Meta (Status: ${created.status}).`;
+}
 function chooseTemplate() {
     const schema = selectedTemplate.value?.parameter_schema;
     sendForm.parameters = { header: Array(schema?.header || 0).fill(''), body: Array(schema?.body || 0).fill('') };
@@ -111,7 +117,8 @@ onMounted(async () => { await loadConnection(); if (section.value === 'templates
                 <WhatsAppVariableGuide />
             </section>
             <section v-else-if="section === 'templates'" class="mt-5">
-                <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-lg font-semibold">WhatsApp Templates</h3><p class="cs-hint">Meta controls template approval.</p></div><button v-if="context.can('whatsapp.manage') && connected" type="button" class="btn" :disabled="busy" @click="syncTemplates">{{ busy ? 'Synchronizing...' : 'Sync Templates' }}</button></div>
+                <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-lg font-semibold">WhatsApp Templates</h3><p class="cs-hint">Meta controls template approval.</p></div><div v-if="context.can('whatsapp.manage') && connected" class="flex flex-wrap gap-2"><button type="button" class="btn-secondary" :disabled="busy" @click="creatingTemplate = !creatingTemplate">{{ creatingTemplate ? 'Close Form' : 'Create Template' }}</button><button type="button" class="btn" :disabled="busy" @click="syncTemplates">{{ busy ? 'Synchronizing...' : 'Sync Templates' }}</button></div></div>
+                <CreateWhatsAppTemplateForm v-if="creatingTemplate && context.can('whatsapp.manage') && connected" endpoint="/v1/whatsapp/templates" :headers="context.headers()" @created="onTemplateCreated" @cancel="creatingTemplate = false" />
                 <p v-if="!connected" class="cs-notice mt-4">Connect WhatsApp before synchronizing templates or sending messages.</p>
                 <p v-else-if="!templates.length" class="cs-notice mt-4">No WhatsApp templates have been synchronized yet.</p>
                 <div v-else class="mt-4 overflow-x-auto"><table class="w-full text-left text-sm"><thead><tr><th class="p-2">Template</th><th class="p-2">Language</th><th class="p-2">Category</th><th class="p-2">Status</th><th class="p-2">Last Synced</th></tr></thead><tbody><tr v-for="item in templates" :key="item.id" class="border-t border-slate-200"><td class="p-2">{{ item.name }}</td><td class="p-2">{{ item.language }}</td><td class="p-2">{{ item.category || '—' }}</td><td class="p-2">{{ item.is_available ? item.status : 'Unavailable' }}</td><td class="p-2">{{ item.last_synced_at ? new Date(item.last_synced_at).toLocaleString() : '—' }}</td></tr></tbody></table></div>

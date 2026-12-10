@@ -25,6 +25,7 @@ Route::middleware(['auth:sanctum', 'email.verified'])->prefix('v1')->group(funct
         Route::put('connection', [\App\Http\Controllers\WhatsAppConnectionController::class, 'update']);
         Route::post('connection/disable', [\App\Http\Controllers\WhatsAppConnectionController::class, 'disable']);
         Route::get('templates', [\App\Http\Controllers\WhatsAppTemplateController::class, 'index']);
+        Route::post('templates', [\App\Http\Controllers\WhatsAppTemplateController::class, 'store']);
         Route::post('templates/sync', [\App\Http\Controllers\WhatsAppTemplateController::class, 'sync']);
         Route::get('messages', [\App\Http\Controllers\WhatsAppMessageController::class, 'index']);
         Route::post('messages', [\App\Http\Controllers\WhatsAppMessageController::class, 'store']);
@@ -35,6 +36,7 @@ Route::middleware(['auth:sanctum', 'email.verified'])->prefix('v1')->group(funct
             Route::get('connection', [\App\Http\Controllers\PlatformWhatsAppOperationsController::class, 'connection'])->middleware('platform.permission:platform_whatsapp.view');
             Route::put('connection', [\App\Http\Controllers\PlatformWhatsAppOperationsController::class, 'saveConnection'])->middleware('platform.permission:platform_whatsapp.manage');
             Route::get('templates', [\App\Http\Controllers\PlatformWhatsAppOperationsController::class, 'templates'])->middleware('platform.permission:platform_whatsapp.view');
+            Route::post('templates', [\App\Http\Controllers\PlatformWhatsAppOperationsController::class, 'createTemplate'])->middleware('platform.permission:platform_whatsapp.manage');
             Route::post('templates/sync', [\App\Http\Controllers\PlatformWhatsAppOperationsController::class, 'sync'])->middleware('platform.permission:platform_whatsapp.manage');
             Route::patch('templates/{id}/purpose', [\App\Http\Controllers\PlatformWhatsAppOperationsController::class, 'purpose'])->whereNumber('id')->middleware('platform.permission:platform_whatsapp.manage');
             Route::get('messages', [\App\Http\Controllers\PlatformWhatsAppOperationsController::class, 'messages'])->middleware('platform.permission:platform_whatsapp.view');
