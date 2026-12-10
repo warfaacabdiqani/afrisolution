@@ -52,14 +52,22 @@ class PlatformService
             $tenant = Tenant::create(collect($data)->only(['name', 'timezone'])->all() + ['slug' => $slug, 'business_type_id' => $businessTypeId]);
             $owner = isset($data['owner_user_id'])
                 ? User::findOrFail($data['owner_user_id'])
-                : User::create(['name' => $data['owner_name'], 'email' => $data['owner_email'], 'password' => $data['owner_password']]);
+                : User::create(['name' => $data['owner_name'], 'email' => $data['owner_email'], 'phone' => $data['owner_phone'] ?? null, 'password' => $data['owner_password']]);
             if (!isset($data['owner_user_id'])) $owner->markEmailAsVerified();
             // Explicit platform provisioning boundary: all ownership is assigned from the newly created tenant.
-            DB::table('tenant_memberships')->insert(['tenant_id' => $tenant->id, 'user_id' => $owner->id, 'role' => 'owner', 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('tenant_memberships')->insert(['tenant_id' => $tenant->id, 'user_id' => $owner->id, 'role' => 'owner', 'phone' => $data['owner_phone'] ?? $owner->phone ?? null, 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
             DB::table('branches')->insert(['tenant_id' => $tenant->id, 'name' => $locationName, 'created_at' => now(), 'updated_at' => now()]);
             DB::table('subscriptions')->insert(['tenant_id' => $tenant->id, 'plan_id' => $plan->id, 'status' => 'trial', 'trial_ends_at' => now()->addDays($plan->trial_days), 'branch_limit' => $plan->branch_limit, 'member_limit' => $plan->member_limit, 'created_at' => now(), 'updated_at' => now()]);
             $this->audit($actor, 'tenant.created', 'tenant', $tenant->id);
             $this->audit($actor, 'tenant.business_code.generated', 'tenant', $tenant->id, ['code' => $slug, 'business_type_id' => $businessTypeId]);
+            $tenantId = $tenant->id;
+            DB::afterCommit(function () use ($tenantId) {
+                try {
+                    app(PlatformWhatsAppAutomationService::class)->dispatchWelcome($tenantId);
+                } catch (\Throwable) {
+                    // Never block business provisioning if welcome notification cannot be queued.
+                }
+            });
 
             return $tenant->load('businessType');
         }, 5);

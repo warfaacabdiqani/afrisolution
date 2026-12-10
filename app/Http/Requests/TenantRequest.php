@@ -21,6 +21,7 @@ class TenantRequest extends FormRequest
             return $rules + [
                 'business_type_id' => ['nullable', 'integer', Rule::exists('business_types', 'id')->where(fn ($query) => $query->where('status', 'active'))],
                 'owner_name' => ['required', 'string', 'max:150'], 'owner_email' => ['required', 'email', 'max:255', 'unique:users,email'],
+                'owner_phone' => ['nullable', 'string', 'max:40'],
                 'owner_password' => ['required', 'confirmed', Password::min(12)->mixedCase()->numbers()],
                 'plan_id' => ['required', 'integer', 'exists:plans,id'],
             ];

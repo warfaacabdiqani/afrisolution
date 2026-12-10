@@ -15,6 +15,7 @@ const form = reactive({
     timezone: 'Africa/Nairobi',
     owner_name: '',
     owner_email: '',
+    owner_phone: '',
     owner_password: '',
     owner_password_confirmation: '',
     plan_id: '',
@@ -228,6 +229,11 @@ async function submit() {
                     <label class="field">
                         Owner email
                         <input v-model="form.owner_email" type="email" required />
+                    </label>
+                    <label class="field">
+                        Owner WhatsApp / Phone (optional)
+                        <input v-model.trim="form.owner_phone" type="tel" maxlength="40" placeholder="+252611234567" />
+                        <span class="hint">Include + and country code for automated WhatsApp notifications.</span>
                     </label>
                     <label class="field">
                         Password

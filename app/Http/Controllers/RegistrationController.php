@@ -40,7 +40,12 @@ class RegistrationController extends Controller
         unset($data['owner_password_confirmation']);
 
         [$user, $tenant, $subscription, $plan] = DB::transaction(function () use ($data, $platform) {
-            $user = User::create(['name' => $data['owner_name'], 'email' => $data['owner_email'], 'password' => $data['owner_password']]);
+            $user = User::create([
+                'name' => $data['owner_name'],
+                'email' => $data['owner_email'],
+                'phone' => $data['owner_phone'] ?? null,
+                'password' => $data['owner_password'],
+            ]);
             $tenant = $platform->createTenant($data + ['owner_user_id' => $user->id], $user->id);
             $subscription = DB::table('subscriptions')->where('tenant_id', $tenant->id)->first();
             return [$user, $tenant, $subscription, Plan::findOrFail($data['plan_id'])];

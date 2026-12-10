@@ -19,6 +19,7 @@ class RegistrationRules
         return [
             'owner_name' => ['required', 'string', 'max:150'],
             'owner_email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
+            'owner_phone' => ['nullable', 'string', 'max:40'],
             'owner_password' => ['required', Password::min(12)->mixedCase()->numbers()],
             // Validate the same confirmation requirement on its own field for inline feedback.
             'owner_password_confirmation' => ['required', 'same:owner_password'],

@@ -84,7 +84,7 @@ class PlatformWhatsAppService
         ];
     }
 
-    public function send(array $input): PlatformWhatsAppMessage
+    public function send(array $input, ?string $purposeOverride = null): PlatformWhatsAppMessage
     {
         $connection = $this->connection();
         $template = PlatformWhatsAppTemplate::where('platform_whatsapp_connection_id', $connection->id)->find($input['template_id']);
@@ -96,11 +96,12 @@ class PlatformWhatsAppService
             if (!array_is_list($values) || count($values) !== $schema[$part]) throw ValidationException::withMessages(['parameters.'.$part => 'Provide exactly '.$schema[$part].' '.$part.' parameter(s).']);
         }
         $recipient = app(WhatsAppMessageService::class)->normalizeRecipient($input['recipient']);
-        return DB::transaction(function () use ($connection, $template, $parameters, $recipient) {
+        $purpose = ($purposeOverride && in_array($purposeOverride, self::PURPOSES, true)) ? $purposeOverride : $template->purpose;
+        return DB::transaction(function () use ($connection, $template, $parameters, $recipient, $purpose) {
             $message = PlatformWhatsAppMessage::create([
                 'platform_whatsapp_connection_id' => $connection->id, 'platform_whatsapp_template_id' => $template->id,
                 'recipient' => $recipient, 'template_name' => $template->name, 'template_language' => $template->language,
-                'purpose' => $template->purpose, 'parameters' => $parameters, 'status' => 'queued', 'requested_at' => now(),
+                'purpose' => $purpose, 'parameters' => $parameters, 'status' => 'queued', 'requested_at' => now(),
             ]);
             SendPlatformWhatsAppTemplateMessage::dispatch($message->id)->afterCommit();
             return $message;

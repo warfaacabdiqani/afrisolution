@@ -46,7 +46,7 @@ function businessPresentation(type) {
     return businessPresentations.find(item => item.slug === type.slug || item.name === type.name)
         || { icon: 'branch', description: 'Tools for your daily business operations' };
 }
-const form = reactive({ owner_name: '', owner_email: '', owner_password: '', owner_password_confirmation: '', business_type_id: '', plan_id: '', name: '', timezone: 'Africa/Nairobi' });
+const form = reactive({ owner_name: '', owner_email: '', owner_phone: '', owner_password: '', owner_password_confirmation: '', business_type_id: '', plan_id: '', name: '', timezone: 'Africa/Nairobi' });
 const selectedPlan = computed(() => options.value.plans.find(plan => String(plan.id) === String(form.plan_id)));
 
 onMounted(async () => {
@@ -113,7 +113,7 @@ async function next() {
                     </template>
                     <template v-if="step === 3">
                         <div class="registration-heading"><h1>Business Information</h1><p>We will create your main location and generate a business code automatically.</p></div>
-                        <div class="registration-form-grid"><label>Business name<input v-model.trim="form.name" required maxlength="150" autocomplete="organization" placeholder="Enter your business name" v-bind="fieldAttributes('name')"><span v-if="fieldErrors.name" id="name-error" class="registration-field-error" role="alert">{{ fieldErrors.name.join(' ') }}</span></label><label>Timezone<input v-model="form.timezone" required placeholder="Africa/Nairobi" v-bind="fieldAttributes('timezone')"><span v-if="fieldErrors.timezone" id="timezone-error" class="registration-field-error" role="alert">{{ fieldErrors.timezone.join(' ') }}</span></label></div>
+                        <div class="registration-form-grid"><label>Business name<input v-model.trim="form.name" required maxlength="150" autocomplete="organization" placeholder="Enter your business name" v-bind="fieldAttributes('name')"><span v-if="fieldErrors.name" id="name-error" class="registration-field-error" role="alert">{{ fieldErrors.name.join(' ') }}</span></label><label>Timezone<input v-model="form.timezone" required placeholder="Africa/Nairobi" v-bind="fieldAttributes('timezone')"><span v-if="fieldErrors.timezone" id="timezone-error" class="registration-field-error" role="alert">{{ fieldErrors.timezone.join(' ') }}</span></label><label>WhatsApp / Phone (optional)<input v-model.trim="form.owner_phone" type="tel" maxlength="40" autocomplete="tel" placeholder="+252611234567" :disabled="busy"></label></div>
                         <p v-if="selectedPlan" class="registration-notice">{{ selectedPlan.name }} · {{ selectedPlan.currency }} · {{ selectedPlan.trial_days }} trial days</p>
                     </template>
                     <div class="registration-actions"><RouterLink v-if="step === 0" to="/app/login" class="registration-signin">Already have an account? <strong>Sign in</strong></RouterLink><button v-else type="button" class="registration-back" :disabled="busy" @click="step--">Back</button><button class="registration-next" :disabled="busy">{{ busy ? (step === 3 ? 'Starting trial…' : 'Checking…') : step === 3 ? 'Start Free Trial' : 'Continue →' }}</button></div>

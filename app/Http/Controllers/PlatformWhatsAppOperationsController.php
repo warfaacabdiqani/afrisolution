@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreWhatsAppTemplateRequest;
 use App\Models\{PlatformWhatsAppConnection, PlatformWhatsAppMessage, PlatformWhatsAppTemplate};
-use App\Services\{MetaWhatsAppClient, MetaWhatsAppException, PlatformService, PlatformWhatsAppService, SystemSettingsService};
+use App\Services\{MetaWhatsAppClient, MetaWhatsAppException, PlatformService, PlatformWhatsAppAutomationService, PlatformWhatsAppService, SystemSettingsService};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -112,5 +112,40 @@ class PlatformWhatsAppOperationsController extends Controller
         $message = $service->send($input);
         app(PlatformService::class)->audit($request->user()->id, 'whatsapp.platform.message.requested', 'platform', 1, ['message_id' => $message->id, 'template_id' => $input['template_id']]);
         return response()->json(['data' => $service->safeMessage($message)], 202);
+    }
+
+    public function automations(PlatformWhatsAppAutomationService $automations)
+    {
+        return response()->json([
+            'data' => $automations->rules(),
+            'fields' => PlatformWhatsAppAutomationService::AVAILABLE_FIELDS,
+        ]);
+    }
+
+    public function saveAutomation(Request $request, string $eventKey, PlatformWhatsAppAutomationService $automations)
+    {
+        $input = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'platform_whatsapp_template_id' => ['nullable', 'integer'],
+            'days_offset' => ['nullable', 'integer', 'min:0', 'max:60'],
+            'parameter_map' => ['sometimes', 'array'],
+            'parameter_map.header' => ['sometimes', 'array'],
+            'parameter_map.body' => ['sometimes', 'array'],
+        ]);
+        $saved = $automations->saveRule($eventKey, $input);
+        app(PlatformService::class)->audit($request->user()->id, 'whatsapp.platform.automation.updated', 'platform', 1, [
+            'event_key' => $eventKey,
+            'enabled' => $saved['enabled'],
+            'template_id' => $saved['platform_whatsapp_template_id'],
+        ]);
+        return response()->json(['data' => $saved]);
+    }
+
+    public function runAutomations(Request $request, PlatformWhatsAppAutomationService $automations)
+    {
+        abort_unless(app(SystemSettingsService::class)->get('notifications.whatsapp_enabled', false), 409, 'WhatsApp is disabled by the platform.');
+        $counts = $automations->runScheduledReminders();
+        app(PlatformService::class)->audit($request->user()->id, 'whatsapp.platform.automation.ran', 'platform', 1, $counts);
+        return response()->json(['data' => $counts]);
     }
 }

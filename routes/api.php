@@ -41,6 +41,9 @@ Route::middleware(['auth:sanctum', 'email.verified'])->prefix('v1')->group(funct
             Route::patch('templates/{id}/purpose', [\App\Http\Controllers\PlatformWhatsAppOperationsController::class, 'purpose'])->whereNumber('id')->middleware('platform.permission:platform_whatsapp.manage');
             Route::get('messages', [\App\Http\Controllers\PlatformWhatsAppOperationsController::class, 'messages'])->middleware('platform.permission:platform_whatsapp.view');
             Route::post('messages', [\App\Http\Controllers\PlatformWhatsAppOperationsController::class, 'send'])->middleware('platform.permission:platform_whatsapp.send');
+            Route::get('automations', [\App\Http\Controllers\PlatformWhatsAppOperationsController::class, 'automations'])->middleware('platform.permission:platform_whatsapp.view');
+            Route::put('automations/{eventKey}', [\App\Http\Controllers\PlatformWhatsAppOperationsController::class, 'saveAutomation'])->middleware('platform.permission:platform_whatsapp.manage');
+            Route::post('automations/run', [\App\Http\Controllers\PlatformWhatsAppOperationsController::class, 'runAutomations'])->middleware('platform.permission:platform_whatsapp.send');
         });
         Route::get('whatsapp/connections', [\App\Http\Controllers\PlatformWhatsAppController::class, 'index'])->middleware('platform.permission:settings.view');
         Route::prefix('support-tickets')->middleware('platform.permission:support_tickets.view')->group(function () {
