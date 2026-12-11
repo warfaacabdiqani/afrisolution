@@ -12,7 +12,7 @@ const error = ref(null);
 
 const form = reactive({
     name: '',
-    timezone: 'Africa/Nairobi',
+    timezone: 'Africa/Mogadishu',
     owner_name: '',
     owner_email: '',
     owner_phone: '',

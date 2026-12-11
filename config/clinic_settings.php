@@ -22,7 +22,7 @@ return [
         'name'=>$f('Clinic Name','text','','required|string|max:150'), 'code'=>$f('Clinic Code','text','','prohibited',[],'Stable clinic identifier; managed by the platform.',true),
         'email'=>$f('Email','email','','nullable|email|max:255'), 'phone'=>$text('Phone','',40),'alternative_phone'=>$text('Alternative Phone','',40),
         'website'=>$f('Website','url','','nullable|url:http,https|max:255'),'address'=>$text('Address','',1000),'city'=>$text('City','',100),'region'=>$text('Region / State','',100),'country'=>$text('Country','',100),
-        'timezone'=>$f('Timezone','timezone','Africa/Nairobi','required|timezone'),'currency'=>$currency,'language'=>$f('Default Language','select','en','required|in:en',['en'],'English is the currently supported application language.'),
+        'timezone'=>$f('Timezone','timezone','Africa/Mogadishu','required|timezone'),'currency'=>$currency,'language'=>$f('Default Language','select','en','required|in:en',['en'],'English is the currently supported application language.'),
         'status'=>$f('Clinic Status','text','active','prohibited',[],'Operational status is managed by the platform to prevent accidental clinic lockout.',true),
     ]],
     'branding'=>['label'=>'Branding','feature'=>null,'fields'=>[]],

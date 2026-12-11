@@ -305,7 +305,7 @@ class DemoTenantsSeeder extends Seeder
 
             $tenant = $platform->createTenant([
                 'name' => $spec['name'],
-                'timezone' => 'Africa/Nairobi',
+                'timezone' => 'Africa/Mogadishu',
                 'business_type_id' => $businessTypeId,
                 'plan_id' => $plan->id,
                 'owner_name' => $spec['owner_name'],
