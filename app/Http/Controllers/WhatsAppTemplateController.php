@@ -33,7 +33,11 @@ class WhatsAppTemplateController extends Controller
         try {
             $template = $service->create($context['clinic']->id, $request->user()->id, $client, $request->validated());
         } catch (MetaWhatsAppException $error) {
-            return response()->json(['message' => 'Unable to create Meta template.', 'code' => $error->safeCode], $error->temporary ? 503 : 422);
+            $detail = $error->userMessage ? " {$error->userMessage}" : '';
+            return response()->json([
+                'message' => "Unable to create Meta template ({$error->safeCode}).{$detail}",
+                'code' => $error->safeCode,
+            ], $error->temporary ? 503 : 422);
         }
         return response()->json(['data' => $service->safe($template)], 201);
     }

@@ -29,7 +29,11 @@ class MetaWhatsAppClient
         }
         $raw = (string) ($response->json('error.code') ?? 'HTTP_'.$response->status());
         $code = preg_match('/^[A-Za-z0-9_.-]{1,90}$/', $raw) ? $raw : 'HTTP_'.$response->status();
-        throw new MetaWhatsAppException($code, $response->status() === 429 || $response->serverError());
+        $detail = $response->json('error.error_user_msg') ?? $response->json('error.message');
+        $safeMessage = is_string($detail) && trim($detail) !== ''
+            ? substr(trim(preg_replace('/\s+/', ' ', $detail)), 0, 240)
+            : null;
+        throw new MetaWhatsAppException($code, $response->status() === 429 || $response->serverError(), $safeMessage);
     }
 
     public function templates(WhatsAppConnection|PlatformWhatsAppConnection $connection): array

@@ -66,7 +66,11 @@ class PlatformWhatsAppOperationsController extends Controller
         try {
             $template = $service->create($client, $request->validated());
         } catch (MetaWhatsAppException $error) {
-            return response()->json(['message' => 'Unable to create Meta template.', 'code' => $error->safeCode], $error->temporary ? 503 : 422);
+            $detail = $error->userMessage ? " {$error->userMessage}" : '';
+            return response()->json([
+                'message' => "Unable to create Meta template ({$error->safeCode}).{$detail}",
+                'code' => $error->safeCode,
+            ], $error->temporary ? 503 : 422);
         }
         app(PlatformService::class)->audit($request->user()->id, 'whatsapp.platform.template.created', 'platform', 1, ['template_id' => $template->id]);
         return response()->json(['data' => $service->safeTemplate($template)], 201);
