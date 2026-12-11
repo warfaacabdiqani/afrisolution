@@ -41,8 +41,22 @@ class PlatformSupportTicketController extends Controller
         foreach (['tenant_id' => 't.tenant_id', 'business_type_id' => 'bt.id', 'status' => 't.status', 'priority' => 't.priority', 'category' => 't.category'] as $filter => $column) {
             if (isset($data[$filter])) $query->where($column, $data[$filter]);
         }
-        if (! empty($data['date_from'])) $query->where('t.created_at', '>=', $data['date_from'].' 00:00:00');
-        if (! empty($data['date_to'])) $query->where('t.created_at', '<', \Illuminate\Support\Carbon::parse($data['date_to'])->addDay()->startOfDay());
+        $timezone = $data['timezone'] ?? 'UTC';
+        if (! empty($data['date_from'])) {
+            $from = \Illuminate\Support\Carbon::createFromFormat('!Y-m-d', $data['date_from'], $timezone)
+                ->startOfDay()
+                ->utc()
+                ->format('Y-m-d H:i:s');
+            $query->where('t.created_at', '>=', $from);
+        }
+        if (! empty($data['date_to'])) {
+            $to = \Illuminate\Support\Carbon::createFromFormat('!Y-m-d', $data['date_to'], $timezone)
+                ->addDay()
+                ->startOfDay()
+                ->utc()
+                ->format('Y-m-d H:i:s');
+            $query->where('t.created_at', '<', $to);
+        }
         $tickets = $query->orderByDesc('t.updated_at')->orderByDesc('t.id')->paginate(20, $this->columns());
         return response()->json(['data' => $tickets->items(), 'meta' => [
             'current_page' => $tickets->currentPage(), 'last_page' => $tickets->lastPage(), 'total' => $tickets->total(),

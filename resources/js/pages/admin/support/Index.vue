@@ -7,6 +7,7 @@ import SupportTicketFilters from '../../../components/admin/support/SupportTicke
 import SupportTicketTable from '../../../components/admin/support/SupportTicketTable.vue';
 
 const emptyFilters = () => ({ search: '', tenant_id: '', business_type_id: '', status: '', priority: '', category: '', date_from: '', date_to: '' });
+const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Mogadishu';
 const filters = ref(emptyFilters()), tickets = ref([]), stats = ref(null), options = ref({}), error = ref(null), loading = ref(true);
 const page = ref(1), meta = ref({ last_page: 1, total: 0 });
 const filtered = computed(() => Object.values(filters.value).some(Boolean));
@@ -15,7 +16,7 @@ async function load() {
     const request = ++sequence;
     loading.value = true; error.value = null;
     try {
-        const [list, counts] = await Promise.all([service.list({ ...filters.value, page: page.value }), service.stats()]);
+        const [list, counts] = await Promise.all([service.list({ ...filters.value, timezone: browserTimezone, page: page.value }), service.stats()]);
         if (request !== sequence) return;
         tickets.value = list.data.data; meta.value = list.data.meta; stats.value = counts.data.data;
     } catch (e) { if (request === sequence) { error.value = e; tickets.value = []; } }

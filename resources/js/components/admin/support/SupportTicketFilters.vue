@@ -12,8 +12,8 @@ const tenants = computed(() => (props.options.tenants || []).filter(t => !props.
             <label class="field"><span>Business / Tenant</span><select :value="modelValue.tenant_id" @change="set('tenant_id', $event.target.value)"><option value="">All businesses</option><option v-for="t in tenants" :key="t.id" :value="t.id">{{ t.name }}</option></select></label>
             <label class="field"><span>Business Type</span><select :value="modelValue.business_type_id" @change="set('business_type_id', $event.target.value)"><option value="">All business types</option><option v-for="t in options.business_types || []" :key="t.id" :value="t.id">{{ t.name }}</option></select></label>
             <label v-for="[key, label, values] in [['status', 'Status', options.statuses], ['priority', 'Priority', options.priorities], ['category', 'Category', options.categories]]" :key="key" class="field"><span>{{ label }}</span><select :value="modelValue[key]" @change="set(key, $event.target.value)"><option value="">All</option><option v-for="value in values || []" :key="value">{{ value }}</option></select></label>
-            <label class="field"><span>Created from (UTC)</span><input type="date" :value="modelValue.date_from" @change="set('date_from', $event.target.value)"></label>
-            <label class="field"><span>Created through (UTC)</span><input type="date" :value="modelValue.date_to" :min="modelValue.date_from || undefined" @change="set('date_to', $event.target.value)"></label>
+            <label class="field"><span>Created from</span><input type="date" :value="modelValue.date_from" @change="set('date_from', $event.target.value)"></label>
+            <label class="field"><span>Created through</span><input type="date" :value="modelValue.date_to" :min="modelValue.date_from || undefined" @change="set('date_to', $event.target.value)"></label>
             <div class="flex items-end"><button class="btn-secondary" type="button" @click="emit('reset')">Reset filters</button></div>
         </div>
     </section>

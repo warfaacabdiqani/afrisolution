@@ -122,6 +122,13 @@ class SupportTicketManagementTest extends TestCase
         $this->getJson(self::PLATFORM.'?status=Invalid')->assertUnprocessable();
         $this->getJson(self::PLATFORM.'?date_from=2026-09-10&date_to=2026-09-01')->assertUnprocessable();
         $this->getJson(self::PLATFORM.'/stats?tenant_id='.$b->id)->assertOk()->assertJsonPath('data.total', 2);
+
+        // Late-night UTC ticket (2026-09-01 22:00 UTC) belongs to 2026-09-02 in Africa/Mogadishu (UTC+03:00).
+        DB::table('support_tickets')->where('id', $second)->update(['created_at' => '2026-09-01 22:00:00']);
+        $this->getJson(self::PLATFORM.'?'.http_build_query(['date_from' => '2026-09-02', 'date_to' => '2026-09-02', 'timezone' => 'Africa/Mogadishu']))
+            ->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $second);
+        $this->getJson(self::PLATFORM.'?'.http_build_query(['date_from' => '2026-09-01', 'date_to' => '2026-09-01', 'timezone' => 'Africa/Mogadishu']))
+            ->assertOk()->assertJsonPath('meta.total', 0);
     }
 
     public function test_detail_contains_business_branch_diagnostics_and_shared_messages(): void

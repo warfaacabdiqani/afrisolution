@@ -24,6 +24,7 @@ class PlatformSupportTicketIndexRequest extends FormRequest
             'category' => ['nullable', Rule::in(Options::CATEGORIES)],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'timezone' => ['nullable', 'timezone:all'],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
     }
