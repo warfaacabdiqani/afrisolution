@@ -72,7 +72,8 @@ class PlatformWhatsAppOperationsTest extends TestCase
         });
         (new SendPlatformWhatsAppTemplateMessage($messageId))->handle(app(MetaWhatsAppClient::class));
         Http::assertSent(fn ($request) => $request->method() === 'POST' && $request->hasHeader('Authorization', 'Bearer platform-private-token') && str_contains($request->url(), '/platform-phone/messages'));
-        $this->assertDatabaseHas('platform_whatsapp_messages', ['id' => $messageId, 'platform_whatsapp_connection_id' => $connectionId, 'meta_message_id' => 'wamid.platform', 'purpose' => 'welcome']);
+        $this->assertDatabaseHas('platform_whatsapp_messages', ['id' => $messageId, 'platform_whatsapp_connection_id' => $connectionId, 'meta_message_id' => 'wamid.platform', 'purpose' => 'welcome', 'status' => 'sent']);
+        $this->assertNotNull(DB::table('platform_whatsapp_messages')->where('id', $messageId)->value('sent_at'));
         $status = ['id' => 'wamid.platform', 'status' => 'delivered', 'timestamp' => (string) now()->timestamp];
         $value = ['metadata' => ['phone_number_id' => 'platform-phone'], 'statuses' => [$status]];
         $payload = json_encode(['entry' => [['changes' => [['value' => $value]]]]]);

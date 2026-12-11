@@ -38,6 +38,8 @@ class SendPlatformWhatsAppTemplateMessage implements ShouldQueue
         try {
             $providerId = $client->sendTemplate($connection, $template, $message->recipient, $message->parameters ?? []);
             $message->meta_message_id = $providerId;
+            $message->status = 'sent';
+            $message->sent_at ??= now();
             $message->parameters = null;
             $message->failure_code = null;
             $message->save();

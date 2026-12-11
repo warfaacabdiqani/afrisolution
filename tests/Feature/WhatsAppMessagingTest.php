@@ -94,7 +94,8 @@ class WhatsAppMessagingTest extends TestCase
         Queue::assertPushed(SendWhatsAppTemplateMessage::class, function ($job) use ($messageId) { $this->assertSame($messageId, $job->messageId); $this->assertStringNotContainsString('secret-token', serialize($job)); return true; });
         (new SendWhatsAppTemplateMessage($clinic->id, $messageId))->handle(app(MetaWhatsAppClient::class));
         Http::assertSent(fn ($request) => $request->method() === 'POST' && $request->hasHeader('Authorization', 'Bearer secret-token-111111111') && $request['to'] === '252611234567' && $request['template']['name'] === 'hello');
-        $this->assertDatabaseHas('whatsapp_messages', ['id' => $messageId, 'meta_message_id' => 'wamid.sent1', 'status' => 'queued']);
+        $this->assertDatabaseHas('whatsapp_messages', ['id' => $messageId, 'meta_message_id' => 'wamid.sent1', 'status' => 'sent']);
+        $this->assertNotNull(DB::table('whatsapp_messages')->where('id', $messageId)->value('sent_at'));
         $this->getJson('/api/v1/whatsapp/messages/'.$messageId)->assertOk()->assertJsonPath('data.recipient', '+252611234567')->assertDontSee('Amina')->assertDontSee('secret-token');
     }
 
